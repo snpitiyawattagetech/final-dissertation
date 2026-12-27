@@ -1,0 +1,16 @@
+{
+  "generated": "2026-12-27T18:59:29",
+  "source": "mock",
+  "software": {
+    "python": "3.13.14",
+    "pandas": "3.1.2",
+    "numpy": "2.5.5",
+    "scikit-learn": "1.9.1",
+    "lightgbm": "4.7.0",
+    "statsmodels": "0.15.0",
+    "shap": "0.54.1",
+    "streamlit": "1.68.0",
+    "pdfplumber": "0.11.11",
+    "sqlite": "3.53.4"
+  }
+}

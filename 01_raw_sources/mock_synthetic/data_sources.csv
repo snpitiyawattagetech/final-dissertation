@@ -1,0 +1,4 @@
+source_id,dataset,publisher,url,access_date,coverage,format,licence,is_synthetic,notes
+SRC-DEN-MOCK,Dengue surveillance (weekly),SYNTHETIC - mimics NDCU weekly reports,https://www.dengue.health.gov.lk/weekly-report/ (real source to replace mock),2026-02-10,"2018-W01..2025-W52, 10 districts",CSV (real: PDF tables),N/A (synthetic),True,"Contains injected name variants, gaps, duplicates, invalid values"
+SRC-WX-MOCK,Daily station weather,SYNTHETIC - mimics Dept. of Meteorology,"https://www.meteo.gov.lk/ (or documented alternative, e.g. ERA5 / CHIRPS)",2026-02-10,"2018-01-01..2025-12-28, 10 stations",CSV,N/A (synthetic),True,"Contains NaNs, -999 sentinels, station outage, temperature spikes"
+SRC-POP-MOCK,District population,SYNTHETIC - approximates DCS estimates,https://www.statistics.gov.lk/,2026-02-10,2018..2025,CSV,N/A (synthetic),True,Approximate magnitudes only; replace with official estimates

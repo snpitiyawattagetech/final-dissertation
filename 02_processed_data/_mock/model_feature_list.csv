@@ -1,0 +1,47 @@
+feature,group,meaning,missing_pct,cases_only,cases_rainfall,cases_weather,full
+cases_current_week,case_history,Cases in the origin week t (latest known week),12.4,✓,✓,✓,✓
+cases_growth,case_history,log(1+cases_t) − log(1+cases_{t−1}),13.7,✓,✓,✓,✓
+cases_lag_1_week,case_history,Cases in week t−1,12.4,✓,✓,✓,✓
+cases_lag_2_week,case_history,Cases in week t−2,12.4,✓,✓,✓,✓
+cases_lag_3_week,case_history,Cases in week t−3,12.4,✓,✓,✓,✓
+cases_lag_7_week,case_history,Cases in week t−7,12.4,✓,✓,✓,✓
+cases_rolling_4_week_mean,case_history,Mean cases over weeks t−3..t,11.1,✓,✓,✓,✓
+cases_rolling_4_week_std,case_history,Std of cases over weeks t−3..t,11.7,✓,✓,✓,✓
+cases_rolling_8_week_mean,case_history,Mean cases over weeks t−7..t,11.1,✓,✓,✓,✓
+cases_same_week_last_year,case_history,Cases in the target week one year earlier (week t+1−52),12.4,✓,✓,✓,✓
+incidence_current_week,case_history,"Cases in week t per 100,000 population (needs population)",12.4,✓,✓,✓,✓
+mean_humidity,humidity,Mean relative humidity in week t,11.4,,,✓,✓
+mean_humidity_lag_1_week,humidity,Mean relative humidity in week t−1,11.4,,,✓,✓
+mean_humidity_lag_3_week,humidity,Mean relative humidity in week t−3,11.4,,,✓,✓
+mean_humidity_lag_5_week,humidity,Mean relative humidity in week t−5,11.4,,,✓,✓
+mean_temperature,temperature,Mean temperature in week t,11.5,,,✓,✓
+mean_temperature_lag_1_week,temperature,Mean temperature in week t−1,11.5,,,✓,✓
+mean_temperature_lag_2_week,temperature,Mean temperature in week t−2,11.5,,,✓,✓
+mean_temperature_lag_3_week,temperature,Mean temperature in week t−3,11.5,,,✓,✓
+mean_temperature_lag_4_week,temperature,Mean temperature in week t−4,11.5,,,✓,✓
+mean_temperature_lag_5_week,temperature,Mean temperature in week t−5,11.5,,,✓,✓
+monsoon_ne,seasonality,1 if the target week is in the North-East monsoon (Dec–Feb),0.0,,,,✓
+monsoon_sw,seasonality,1 if the target week is in the South-West monsoon (May–Sep),0.0,,,,✓
+rainfall_current_week,rainfall,Rainfall in week t,11.4,,✓,✓,✓
+rainfall_lag_1_week,rainfall,Rainfall in week t−1,11.4,,✓,✓,✓
+rainfall_lag_2_week,rainfall,Rainfall in week t−2,11.4,,✓,✓,✓
+rainfall_lag_3_week,rainfall,Rainfall in week t−3,11.4,,✓,✓,✓
+rainfall_lag_4_week,rainfall,Rainfall in week t−4,11.4,,✓,✓,✓
+rainfall_lag_5_week,rainfall,Rainfall in week t−5,11.4,,✓,✓,✓
+rainfall_lag_6_week,rainfall,Rainfall in week t−6,11.4,,✓,✓,✓
+rainfall_lag_7_week,rainfall,Rainfall in week t−7,11.4,,✓,✓,✓
+rainfall_rolling_4_week,rainfall,Rainfall summed over weeks t−3..t,11.6,,✓,✓,✓
+rainfall_rolling_4_week_lag_3_week,rainfall,4-week rainfall total ending week t−3,11.6,,✓,✓,✓
+rainfall_rolling_4_week_lag_5_week,rainfall,4-week rainfall total ending week t−5,11.6,,✓,✓,✓
+rainfall_rolling_4_week_lag_7_week,rainfall,4-week rainfall total ending week t−7,11.6,,✓,✓,✓
+rainy_days,rainfall,Rain days (≥1 mm) in week t,11.4,,✓,✓,✓
+rainy_days_lag_1_week,rainfall,Rain days in week t−1,11.4,,✓,✓,✓
+rainy_days_lag_2_week,rainfall,Rain days in week t−2,11.4,,✓,✓,✓
+season_cos,seasonality,Day-of-year of the target week on a circle (known in advance),0.0,,,,✓
+season_sin,seasonality,Day-of-year of the target week on a circle (known in advance),0.0,,,,✓
+temperature_max,temperature,Weekly maximum temperature in week t,11.5,,,✓,✓
+temperature_min,temperature,Weekly minimum temperature in week t,11.5,,,✓,✓
+zone_dry,geography,1 if the unit is in the dry climate zone,0.0,,,,✓
+zone_intermediate,geography,1 if the unit is in the intermediate climate zone,0.0,,,,✓
+zone_wet,geography,1 if the unit is in the wet climate zone,0.0,,,,✓
+district_code,geography,Reporting-unit identity (categorical),0.0,,,,✓

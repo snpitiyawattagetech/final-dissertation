@@ -1,0 +1,27 @@
+code,reporting_unit,unit_type,admin_level,parent_district_code,district,province,climate_zone,lat,lon
+LK-21,Kandy,RDHS,RDHS (= administrative district),LK-21,Kandy,Central,intermediate,7.2931,80.635
+LK-22,Matale,RDHS,RDHS (= administrative district),LK-22,Matale,Central,intermediate,7.6982,80.6609
+LK-23,Nuwara Eliya,RDHS,RDHS (= administrative district),LK-23,Nuwara Eliya,Central,wet,6.9497,80.7891
+LK-51,Batticaloa,RDHS,RDHS (= administrative district),LK-51,Batticaloa,Eastern,dry,7.8381,81.5569
+LK-52-AMP,Ampara,RDHS,RDHS (part of Ampara district),LK-52,Ampara,Eastern,dry,7.0738,81.8323
+LK-52-KAL,Kalmunai,RDHS,RDHS (part of Ampara district),LK-52,Ampara,Eastern,dry,7.4132,81.8269
+LK-53,Trincomalee,RDHS,RDHS (= administrative district),LK-53,Trincomalee,Eastern,dry,8.5874,81.2152
+LK-71,Anuradhapura,RDHS,RDHS (= administrative district),LK-71,Anuradhapura,North Central,dry,8.335,80.4106
+LK-72,Polonnaruwa,RDHS,RDHS (= administrative district),LK-72,Polonnaruwa,North Central,dry,7.9403,81.0188
+LK-61,Kurunegala,RDHS,RDHS (= administrative district),LK-61,Kurunegala,North Western,intermediate,7.487,80.3649
+LK-62,Puttalam,RDHS,RDHS (= administrative district),LK-62,Puttalam,North Western,dry,8.0362,79.8283
+LK-41,Jaffna,RDHS,RDHS (= administrative district),LK-41,Jaffna,Northern,dry,9.6651,80.0093
+LK-42,Kilinochchi,RDHS,RDHS (= administrative district),LK-42,Kilinochchi,Northern,dry,9.384,80.4087
+LK-43,Mannar,RDHS,RDHS (= administrative district),LK-43,Mannar,Northern,dry,8.9813,79.9044
+LK-44,Vavuniya,RDHS,RDHS (= administrative district),LK-44,Vavuniya,Northern,dry,8.7542,80.4982
+LK-45,Mullaitivu,RDHS,RDHS (= administrative district),LK-45,Mullaitivu,Northern,dry,9.2699,80.8145
+LK-91,Ratnapura,RDHS,RDHS (= administrative district),LK-91,Ratnapura,Sabaragamuwa,wet,6.6828,80.3992
+LK-92,Kegalle,RDHS,RDHS (= administrative district),LK-92,Kegalle,Sabaragamuwa,wet,7.1134,80.3217
+LK-31,Galle,RDHS,RDHS (= administrative district),LK-31,Galle,Southern,wet,6.0328,80.215
+LK-32,Matara,RDHS,RDHS (= administrative district),LK-32,Matara,Southern,wet,5.9478,80.5483
+LK-33,Hambantota,RDHS,RDHS (= administrative district),LK-33,Hambantota,Southern,dry,6.1249,81.1243
+LK-81,Badulla,RDHS,RDHS (= administrative district),LK-81,Badulla,Uva,intermediate,6.99,81.057
+LK-82,Monaragala,RDHS,RDHS (= administrative district),LK-82,Monaragala,Uva,dry,6.8727,81.3506
+LK-11,Colombo,RDHS,RDHS (= administrative district),LK-11,Colombo,Western,wet,6.9389,79.8542
+LK-12,Gampaha,RDHS,RDHS (= administrative district),LK-12,Gampaha,Western,wet,7.119,79.916
+LK-13,Kalutara,RDHS,RDHS (= administrative district),LK-13,Kalutara,Western,wet,6.5745,80.0286

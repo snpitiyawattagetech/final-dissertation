@@ -1,0 +1,81 @@
+district_name,year,population,estimate_type
+Colombo,2018,2297100,mid-year estimate
+Colombo,2019,2309800,mid-year estimate
+Colombo,2020,2322500,mid-year estimate
+Colombo,2021,2335300,mid-year estimate
+Colombo,2022,2348100,mid-year estimate
+Colombo,2023,2361000,mid-year estimate
+Colombo,2024,2374000,census
+Colombo,2025,2387100,mid-year estimate
+Gampaha,2018,2354200,mid-year estimate
+Gampaha,2019,2367200,mid-year estimate
+Gampaha,2020,2380200,mid-year estimate
+Gampaha,2021,2393300,mid-year estimate
+Gampaha,2022,2406500,mid-year estimate
+Gampaha,2023,2419700,mid-year estimate
+Gampaha,2024,2433000,census
+Gampaha,2025,2446400,mid-year estimate
+Kalutara,2018,1262800,mid-year estimate
+Kalutara,2019,1269700,mid-year estimate
+Kalutara,2020,1276700,mid-year estimate
+Kalutara,2021,1283700,mid-year estimate
+Kalutara,2022,1290800,mid-year estimate
+Kalutara,2023,1297900,mid-year estimate
+Kalutara,2024,1305000,census
+Kalutara,2025,1312200,mid-year estimate
+Kandy,2018,1413700,mid-year estimate
+Kandy,2019,1421500,mid-year estimate
+Kandy,2020,1429300,mid-year estimate
+Kandy,2021,1437200,mid-year estimate
+Kandy,2022,1445100,mid-year estimate
+Kandy,2023,1453000,mid-year estimate
+Kandy,2024,1461000,census
+Kandy,2025,1469000,mid-year estimate
+Galle,2018,1060500,mid-year estimate
+Galle,2019,1066400,mid-year estimate
+Galle,2020,1072200,mid-year estimate
+Galle,2021,1078100,mid-year estimate
+Galle,2022,1084000,mid-year estimate
+Galle,2023,1090000,mid-year estimate
+Galle,2024,1096000,census
+Galle,2025,1102000,mid-year estimate
+Matara,2018,818600,mid-year estimate
+Matara,2019,823100,mid-year estimate
+Matara,2020,827600,mid-year estimate
+Matara,2021,832200,mid-year estimate
+Matara,2022,836800,mid-year estimate
+Matara,2023,841400,mid-year estimate
+Matara,2024,846000,census
+Matara,2025,850700,mid-year estimate
+Jaffna,2018,568000,mid-year estimate
+Jaffna,2019,572200,mid-year estimate
+Jaffna,2020,576500,mid-year estimate
+Jaffna,2021,580800,mid-year estimate
+Jaffna,2022,585200,mid-year estimate
+Jaffna,2023,589600,mid-year estimate
+Jaffna,2024,594000,census
+Jaffna,2025,598500,mid-year estimate
+Batticaloa,2018,560300,mid-year estimate
+Batticaloa,2019,564500,mid-year estimate
+Batticaloa,2020,568700,mid-year estimate
+Batticaloa,2021,573000,mid-year estimate
+Batticaloa,2022,577300,mid-year estimate
+Batticaloa,2023,581600,mid-year estimate
+Batticaloa,2024,586000,census
+Batticaloa,2025,590400,mid-year estimate
+Kurunegala,2018,1703000,mid-year estimate
+Kurunegala,2019,1712400,mid-year estimate
+Kurunegala,2020,1721800,mid-year estimate
+Kurunegala,2021,1731300,mid-year estimate
+Kurunegala,2022,1740800,mid-year estimate
+Kurunegala,2023,1750400,mid-year estimate
+Kurunegala,2024,1760000,census
+Kurunegala,2025,1769700,mid-year estimate
+Ratnapura,2018,1109900,mid-year estimate
+Ratnapura,2019,1116000,mid-year estimate
+Ratnapura,2020,1122100,mid-year estimate
+Ratnapura,2021,1128300,mid-year estimate
+Ratnapura,2022,1134500,mid-year estimate
+Ratnapura,2023,1140700,mid-year estimate
+Ratnapura,2024,1147000,census
+Ratnapura,2025,1153300,mid-year estimate

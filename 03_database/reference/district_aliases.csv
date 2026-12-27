@@ -1,0 +1,51 @@
+alias,district_code,alias_normalised
+CMC,LK-11,cmc
+Colombo,LK-11,colombo
+Colombo MC,LK-11,colombo mc
+Colombo RDHS,LK-11,colombo rdhs
+Gampaha,LK-12,gampaha
+Kalutara,LK-13,kalutara
+Kaluthara,LK-13,kaluthara
+NIHS Kalutara,LK-13,nihs kalutara
+Kandy,LK-21,kandy
+Matale,LK-22,matale
+N'Eliya,LK-23,n'eliya
+Nuwara Eliya,LK-23,nuwara eliya
+Nuwara-Eliya,LK-23,nuwara-eliya
+NuwaraEliya,LK-23,nuwaraeliya
+Galle,LK-31,galle
+Matara,LK-32,matara
+Hambanthota,LK-33,hambanthota
+Hambantota,LK-33,hambantota
+Jaffna,LK-41,jaffna
+Kilinochchi,LK-42,kilinochchi
+Kilinochi,LK-42,kilinochi
+Mannar,LK-43,mannar
+Vavuniya,LK-44,vavuniya
+Mulativu,LK-45,mulativu
+Mullaitivu,LK-45,mullaitivu
+Mullativu,LK-45,mullativu
+Batticalo,LK-51,batticalo
+Batticaloa,LK-51,batticaloa
+Ampara,LK-52-AMP,ampara
+Ampara RDHS,LK-52-AMP,ampara rdhs
+Amparai,LK-52-AMP,amparai
+Kalmunai,LK-52-KAL,kalmunai
+Kalmunai RDHS,LK-52-KAL,kalmunai rdhs
+Kalmune,LK-52-KAL,kalmune
+Trinco,LK-53,trinco
+Trincomalee,LK-53,trincomalee
+Kurunagala,LK-61,kurunagala
+Kurunegala,LK-61,kurunegala
+Puttalam,LK-62,puttalam
+Puttlam,LK-62,puttlam
+Anuradapura,LK-71,anuradapura
+Anuradhapura,LK-71,anuradhapura
+Polonnaruwa,LK-72,polonnaruwa
+Badulla,LK-81,badulla
+Monaragala,LK-82,monaragala
+Moneragala,LK-82,moneragala
+Rathnapura,LK-91,rathnapura
+Ratnapura,LK-91,ratnapura
+Kegalla,LK-92,kegalla
+Kegalle,LK-92,kegalle

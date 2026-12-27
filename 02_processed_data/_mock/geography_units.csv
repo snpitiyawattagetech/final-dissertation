@@ -1,0 +1,11 @@
+code,reporting_unit,unit_type,admin_level,parent_district_code,district,province,climate_zone,lat,lon
+LK-21,Kandy,district,district,LK-21,Kandy,Central,intermediate,7.291,80.636
+LK-51,Batticaloa,district,district,LK-51,Batticaloa,Eastern,dry,7.731,81.674
+LK-61,Kurunegala,district,district,LK-61,Kurunegala,North Western,intermediate,7.487,80.365
+LK-41,Jaffna,district,district,LK-41,Jaffna,Northern,dry,9.661,80.026
+LK-91,Ratnapura,district,district,LK-91,Ratnapura,Sabaragamuwa,wet,6.705,80.384
+LK-31,Galle,district,district,LK-31,Galle,Southern,wet,6.053,80.221
+LK-32,Matara,district,district,LK-32,Matara,Southern,wet,5.948,80.535
+LK-11,Colombo,district,district,LK-11,Colombo,Western,wet,6.927,79.861
+LK-12,Gampaha,district,district,LK-12,Gampaha,Western,wet,7.084,79.999
+LK-13,Kalutara,district,district,LK-13,Kalutara,Western,wet,6.585,79.96

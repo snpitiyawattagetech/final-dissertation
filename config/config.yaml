@@ -1,0 +1,109 @@
+# Central configuration: every study decision lives here (see PROJECT_PLAN.md and the Completion Roadmap).
+# Folder layout follows the roadmap: 01_raw_sources ... 08_dashboard.
+
+data:
+  source: real                 # default dataset: real | mock   (override: DENGUE_SOURCE=mock or --source mock)
+  sources:
+    real:                      # REAL data: denguedatahub weekly series + NASA POWER weather (+ NDCU PDFs as cross-check)
+      raw_dir: 01_raw_sources
+      dengue_csv: 01_raw_sources/dengue/weekly_dengue_2011_2025.csv
+      weather_csv: 01_raw_sources/weather/weather_daily_nasa_power_2011_2025.csv
+      population_dir: 01_raw_sources/population
+      data_dir: 01_raw_sources/dengue            # NDCU PDFs uploaded from the dashboard are stored here
+      reference_dir: 03_database/reference       # 26 RDHS reporting units + aliases
+      db_path: 03_database/dengue_real.db
+      calendar: sat_fri                          # source reporting weeks run Saturday -> Friday
+      calendar_start: "2011-01-01"               # first source week (a Saturday)
+      calendar_end: "2026-12-31"
+      study: {start_week: "2011-01-01", end_week: "2025-12-13"}
+      periods: {validation_start: "2022-01-01", test_start: "2024-01-01", test_end: "2025-12-13"}
+    mock:                      # SYNTHETIC data for pipeline development and tests only
+      data_dir: 01_raw_sources/mock_synthetic
+      reference_dir: 01_raw_sources/mock_synthetic
+      db_path: 03_database/dengue_mock.db
+      calendar: iso
+      calendar_start: "2018-01-01"
+      calendar_end: "2026-12-28"
+      study: {start_week: "2018-01-01", end_week: "2025-12-22"}
+      periods: {validation_start: "2022-01-03", test_start: "2024-01-01", test_end: "2025-12-22"}
+
+outputs:
+  processed_dir: 02_processed_data
+  reports_dir: 04_reports
+  figures_dir: 05_figures
+  model_results_dir: 07_model_results
+  backup_dir: 03_database/backups
+
+real_data:
+  min_history_weeks: 168       # 12 warm-up + 52 (same week last year) + validation + test
+  min_unit_completeness_pct: 90
+  ndcu_role: crosscheck        # NDCU PDFs use another system and ISO weeks: stored for comparison, not modelled
+  ndcu_period_offset_days: -2  # ISO Monday-Sunday week -> overlapping Saturday-Friday source week
+
+study:
+  min_completeness_pct: 90     # reporting-unit inclusion rule
+  max_gap_weeks: 4
+
+cleaning:
+  dengue_max_plausible: 50000  # weekly cases above this -> invalid
+  weather_ranges:
+    rainfall_mm: [0, 500]
+    tmax_c: [15, 42]
+    tmin_c: [10, 32]
+    rh_mean_pct: [0, 100]
+  sentinels: [-999, -99, -9999]
+  min_valid_days_per_week: 5
+  rainy_day_mm: 1.0            # a "rain day" has >= 1 mm
+
+# Feature names are relative to the FORECAST ORIGIN (the latest completed week, t):
+#   *_current_week = week t, *_lag_k_week = week t-k. The target is cases in week t+1.
+features:
+  version: fs_v2
+  case_lags: [1, 2, 3, 7]                  # plus cases_current_week and cases_same_week_last_year
+  case_rolling_windows: [4, 8]
+  rain_lags: [1, 2, 3, 4, 5, 6, 7]         # plus rainfall_current_week
+  rain_rolling_window: 4
+  rain_rolling_lags: [3, 5, 7]             # plus rainfall_rolling_4_week (ending at t)
+  rainy_days_lags: [1, 2]
+  temp_lags: [1, 2, 3, 4, 5]
+  rh_lags: [1, 3, 5]
+  sets:                                     # ablation study (roadmap Stage 7)
+    cases_only: [case_history]
+    cases_rainfall: [case_history, rainfall]
+    cases_weather: [case_history, rainfall, temperature, humidity]
+    full: [case_history, rainfall, temperature, humidity, seasonality, geography]
+  main_set: full
+  ablation_models: [random_forest, lightgbm]
+
+validation:
+  warmup_weeks: 12
+  refit_every_weeks: 4
+  window_type: expanding
+  high_incidence_quantile: 0.90
+  low_incidence_quantile: 0.25
+
+models:
+  seed: 42
+  random_forest:
+    n_estimators: 300
+    max_depth: 20
+    min_samples_leaf: 5
+    max_features: 0.5
+  lightgbm:
+    objective: poisson
+    n_estimators: 500
+    learning_rate: 0.03
+    num_leaves: 15
+    min_child_samples: 20
+    subsample: 0.8
+    subsample_freq: 1
+    colsample_bytree: 0.8
+    verbose: -1
+  sarimax:
+    order: [2, 0, 1]
+    fourier_k: 2
+    exog: [rainfall_rolling_4_week_lag_5_week, mean_temperature_lag_3_week]
+
+explain:
+  permutation_repeats: 10
+  shap_background: 200

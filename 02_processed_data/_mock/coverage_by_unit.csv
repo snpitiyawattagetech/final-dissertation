@@ -1,0 +1,11 @@
+reporting_unit_code,reporting_unit,province,expected_weeks,observed_weeks,missing_weeks,coverage_pct,weather_coverage_pct,zero_weeks,in_study,exclusion_reason
+LK-11,Colombo,Western,417,412,5,98.8,100.0,0,1,
+LK-12,Gampaha,Western,417,406,11,97.4,100.0,0,1,
+LK-13,Kalutara,Western,417,410,7,98.3,100.0,0,1,
+LK-21,Kandy,Central,417,414,3,99.3,100.0,0,1,
+LK-31,Galle,Southern,417,414,3,99.3,100.0,0,1,
+LK-32,Matara,Southern,417,411,6,98.6,100.0,1,1,
+LK-41,Jaffna,Northern,417,412,5,98.8,100.0,0,1,
+LK-51,Batticaloa,Eastern,417,411,6,98.6,99.0,0,1,
+LK-61,Kurunegala,North Western,417,415,2,99.5,100.0,0,1,
+LK-91,Ratnapura,Sabaragamuwa,417,412,5,98.8,100.0,1,1,

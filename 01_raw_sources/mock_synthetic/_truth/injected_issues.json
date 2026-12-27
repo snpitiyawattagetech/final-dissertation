@@ -1,0 +1,106 @@
+{
+  "seed": 42,
+  "dengue": [
+    {
+      "issue": "name_variant",
+      "district": "Colombo",
+      "rows": 17
+    },
+    {
+      "issue": "name_variant",
+      "district": "Kalutara",
+      "rows": 21
+    },
+    {
+      "issue": "name_variant",
+      "district": "Ratnapura",
+      "rows": 22
+    },
+    {
+      "issue": "name_variant",
+      "district": "Batticaloa",
+      "rows": 19
+    },
+    {
+      "issue": "name_variant",
+      "district": "Kurunegala",
+      "rows": 22
+    },
+    {
+      "issue": "name_variant",
+      "district": "Gampaha",
+      "rows": 24
+    },
+    {
+      "issue": "missing_week_row",
+      "rows": 42
+    },
+    {
+      "issue": "reporting_gap",
+      "district": "Jaffna",
+      "year": 2021,
+      "weeks": "20-22",
+      "rows": 3
+    },
+    {
+      "issue": "revised_duplicate",
+      "rows": 40
+    },
+    {
+      "issue": "exact_duplicate",
+      "rows": 12
+    },
+    {
+      "issue": "impossible_or_blank_value",
+      "rows": 8,
+      "examples": [
+        "-1",
+        "99999",
+        "",
+        "n/a",
+        "-3",
+        "",
+        "1O5",
+        "88888"
+      ]
+    }
+  ],
+  "weather": [
+    {
+      "issue": "random_missing",
+      "column": "rainfall_mm",
+      "rows": 584
+    },
+    {
+      "issue": "random_missing",
+      "column": "tmax_c",
+      "rows": 584
+    },
+    {
+      "issue": "random_missing",
+      "column": "tmin_c",
+      "rows": 584
+    },
+    {
+      "issue": "random_missing",
+      "column": "rh_mean_pct",
+      "rows": 584
+    },
+    {
+      "issue": "sentinel_-999",
+      "column": "rainfall_mm",
+      "rows": 30
+    },
+    {
+      "issue": "station_outage",
+      "station": "Batticaloa",
+      "from": "2022-11-01",
+      "to": "2022-11-25",
+      "rows_removed": 25
+    },
+    {
+      "issue": "implausible_temperature",
+      "rows": 6
+    }
+  ]
+}

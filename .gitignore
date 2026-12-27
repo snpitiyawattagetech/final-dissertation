@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+.pytest_cache/
+*.pyc
+.DS_Store
+03_database/*.db
+03_database/*.db-wal
+03_database/*.db-shm
+03_database/backups/
+# personal documents (name / student ID) - keep out of a public repository
+*Dissertation Proposal*.pdf
+MSc_Dengue_Forecasting_Project_Completion_Roadmap.docx
+~$*
