@@ -101,7 +101,7 @@ def run_real_pipeline(log: Callable[[str], None] = print, train: bool = True, re
         db = ensure_real_db(cfg)
         conn = get_connection(db)
         try:
-            ingest_primary_sources(conn, cfg, log, force)
+            data_changed = ingest_primary_sources(conn, cfg, log, force)
             pdfs = find_local_pdfs()
             if pdfs:
                 res = import_folder(conn, pdfs, cfg)
@@ -121,7 +121,11 @@ def run_real_pipeline(log: Callable[[str], None] = print, train: bool = True, re
             log(f"Features: {f['n_features']} features × {f['n_rows_wide']} unit-weeks stored ({f['feature_set']})")
 
             log(r.message)
-            if r.ready and train:
+            has_models = conn.execute("SELECT COUNT(*) FROM experiments").fetchone()[0] > 0
+            if r.ready and train and has_models and not (data_changed or force):
+                log("Models are up to date (primary data unchanged since the last training run) — training skipped. "
+                    "Use `make rebuild` to retrain from scratch.")
+            elif r.ready and train:
                 from src.evaluation.run_experiments import run_all_experiments
                 from src.explain.run_explain import run_explain
                 log("Training all models with rolling-origin evaluation (+ feature-set ablation)…")

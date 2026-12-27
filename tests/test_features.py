@@ -73,3 +73,26 @@ def test_feature_sets_are_nested(panel):
     assert all(a < b for a, b in zip(cols, cols[1:]))
     assert not any(c.startswith(("rainfall", "mean_temperature", "mean_humidity")) for c in cols[0])
     assert any(c.startswith("rainfall") for c in cols[1]) and not any(c.startswith("mean_temperature") for c in cols[1])
+
+
+def test_rebuilding_features_after_training_keeps_experiments(tmp_path):
+    """Regression: `make real` on an existing database rebuilt the feature store after models had been trained,
+    and deleting the feature_sets row violated the experiments foreign key."""
+    from src.config import load_config
+    from src.db.connection import get_connection
+    from src.db.init_db import init_db
+    from src.features.build import build_and_store
+
+    path = tmp_path / "rerun.db"
+    init_db(path, reset=True)
+    conn = get_connection(path)
+    fs = load_config()["features"]["version"]
+    first = build_and_store(conn)
+    conn.execute("INSERT INTO experiments (experiment_id, model_name, phase, feature_set_version, params_json, "
+                 "window_type, refit_every_weeks) VALUES ('e1', 'lightgbm', 'test', ?, '{}', 'expanding', 4)", (fs,))
+    conn.commit()
+    second = build_and_store(conn)                     # must not raise
+    assert second["n_rows_long"] == first["n_rows_long"]
+    assert conn.execute("SELECT COUNT(*) FROM experiments WHERE experiment_id='e1'").fetchone()[0] == 1
+    assert conn.execute("SELECT COUNT(*) FROM features").fetchone()[0] == first["n_rows_long"]   # no duplicates
+    conn.close()

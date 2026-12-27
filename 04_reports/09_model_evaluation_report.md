@@ -1,6 +1,6 @@
 # Model evaluation
 
-_Generated 2026-12-27 19:39 from `03_database/dengue_real.db` by `src/reports/generate.py`._
+_Generated 2026-12-27 19:55 from `03_database/dengue_real.db` by `src/reports/generate.py`._
 
 All numbers are 1-week-ahead forecasts from rolling-origin evaluation (see model-ready report). Lower MAE is better;
 "MAE vs …" is the percentage reduction in MAE relative to the baseline (positive = better than the baseline).

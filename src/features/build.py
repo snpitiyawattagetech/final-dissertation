@@ -32,10 +32,16 @@ from src.config import load_config
 ID_COLS = ["district_code", "origin_week", "target_week"]
 
 
+NUMERIC_PANEL_COLS = ["reported_cases", "rain_mm", "rainy_days", "tmean_c", "tmax_c", "tmin_c", "rh_pct", "population"]
+
+
 def load_panel(conn: sqlite3.Connection) -> pd.DataFrame:
-    return pd.read_sql("""SELECT district_code, climate_zone, week_start, epi_week,
-                                 reported_cases, rain_mm, rainy_days, tmean_c, tmax_c, tmin_c, rh_pct, population
-                          FROM v_weekly_panel ORDER BY district_code, week_start""", conn)
+    p = pd.read_sql("""SELECT district_code, climate_zone, week_start, epi_week,
+                              reported_cases, rain_mm, rainy_days, tmean_c, tmax_c, tmin_c, rh_pct, population
+                       FROM v_weekly_panel ORDER BY district_code, week_start""", conn)
+    # all-NULL columns (e.g. population before it is loaded) arrive as object dtype; keep them numeric
+    p[NUMERIC_PANEL_COLS] = p[NUMERIC_PANEL_COLS].apply(pd.to_numeric, errors="coerce").astype(float)
+    return p
 
 
 def _col(g: pd.DataFrame, name: str) -> pd.Series:
@@ -144,10 +150,14 @@ def build_and_store(conn: sqlite3.Connection) -> dict:
     df = build_features(load_panel(conn), cfg)
     cols = feature_columns(df)
 
-    conn.execute("DELETE FROM feature_sets WHERE feature_set_version=?", (fs,))   # cascades to features
-    conn.execute("INSERT INTO feature_sets (feature_set_version, description, config_json) VALUES (?,?,?)",
+    # Upsert, never delete the feature_sets row: experiments reference it, so a rerun after training
+    # must keep it. Only the feature values are replaced.
+    conn.execute("""INSERT INTO feature_sets (feature_set_version, description, config_json) VALUES (?,?,?)
+                    ON CONFLICT (feature_set_version) DO UPDATE SET description = excluded.description,
+                    config_json = excluded.config_json, created_at = datetime('now')""",
                  (fs, "Case history, rainfall, temperature, humidity, seasonality, geography (origin-relative names)",
                   json.dumps(cfg["features"])))
+    conn.execute("DELETE FROM features WHERE feature_set_version=?", (fs,))
     long = df.melt(id_vars=["district_code", "origin_week"], value_vars=cols,
                    var_name="feature_name", value_name="value")
     long = long[long.origin_week.isin(set(r[0] for r in conn.execute("SELECT week_start FROM epi_weeks")))]

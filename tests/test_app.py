@@ -40,9 +40,8 @@ def test_renders_without_errors(app):
     assert len(app.tabs) == 6
 
 
-def test_disclaimer_banner_present(app):
-    assert any("It is not a diagnosis, treatment, hospital-admission, or legal-enforcement system" in w.value
-               for w in app.warning)
+def test_no_top_banner(app):
+    assert not any("It is not a diagnosis" in w.value for w in app.warning)
 
 
 def test_overview_shows_forecast(app):

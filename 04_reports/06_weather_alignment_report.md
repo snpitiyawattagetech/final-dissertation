@@ -1,6 +1,6 @@
 # Weather-alignment report
 
-_Generated 2026-12-27 19:39 from `03_database/dengue_real.db` by `src/reports/generate.py`._
+_Generated 2026-12-27 19:55 from `03_database/dengue_real.db` by `src/reports/generate.py`._
 
 ## Source and station assignment
 

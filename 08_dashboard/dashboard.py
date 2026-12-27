@@ -61,8 +61,6 @@ def q(sql: str, params: tuple = ()) -> pd.DataFrame:
     return _q(str(DB), sql, params)
 
 
-st.warning(f"**Research prototype.** {WARNING} Forecasts are of *reported* cases and carry uncertainty; "
-           "refer to the National Dengue Control Unit for official information.", icon="⚠️")
 
 if page == "Upload reports":
     from app_upload import upload_page

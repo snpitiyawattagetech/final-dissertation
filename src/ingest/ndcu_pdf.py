@@ -19,14 +19,19 @@ from __future__ import annotations
 import io
 import re
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, timedelta
 
 import pandas as pd
 import pdfplumber
 
 TOKEN = r"(?:\d[\d,]*\*?|Nil|nil|NIL|-)"
 ROW_RE = re.compile(rf"^\s*([A-Za-z][A-Za-z .'\-/()]*?)\s*\*?\s+((?:{TOKEN}\s+){{5}}{TOKEN})\s*$")
-HEADER_RE = re.compile(r"Week\s+(\d{1,2})\s*\(\s*(\d{1,2})\s*\w*\s*[–\-]\s*(\d{1,2})\s*\w*\s+([A-Za-z]+)\s+(\d{4})\s*\)")
+# "Week 48 (23rd – 29th November 2026)", "Week 49 (30th November – 06th December 2026)",
+# "Week 1 (29th December 2025 – 04th January 2026)": the start month / year are printed only when they differ.
+_ORD = r"(?:st|nd|rd|th)?"
+HEADER_RE = re.compile(
+    rf"Week\s+(?P<week>\d{{1,2}})\s*\(\s*(?P<d1>\d{{1,2}})\s*{_ORD}\s*(?P<m1>[A-Za-z]{{3,}})?\s*(?P<y1>\d{{4}})?\s*"
+    rf"[–—\-]\s*(?P<d2>\d{{1,2}})\s*{_ORD}\s+(?P<m2>[A-Za-z]{{3,}})\s*,?\s+(?P<y2>\d{{4}})\s*\)")
 YEAR_RE = re.compile(r"Year:\s*(\d{4})")
 MONTHS = {m: i for i, m in enumerate(["january", "february", "march", "april", "may", "june", "july",
                                        "august", "september", "october", "november", "december"], 1)}
@@ -92,6 +97,32 @@ def _table_text(page) -> str:
     return crop.extract_text() or ""
 
 
+def _month(name: str) -> int:
+    """Month number from a full or abbreviated English month name ('December', 'Dec', 'Sept')."""
+    return next(i for full, i in MONTHS.items() if full.startswith(name.lower()[:3]))
+
+
+def parse_header(text: str) -> dict | None:
+    """Report week, year and printed start/end dates from the report header (None if not found).
+
+    The year is the ISO year of the week: the printed 'Year: YYYY' if present, else the year of the end date
+    (a week-53 report can end in January of the following year)."""
+    m = HEADER_RE.search(text)
+    if not m:
+        return None
+    try:
+        m2 = _month(m["m2"])
+        m1 = _month(m["m1"]) if m["m1"] else m2
+        y2 = int(m["y2"])
+        y1 = int(m["y1"]) if m["y1"] else (y2 - 1 if m1 > m2 else y2)
+        start, end = date(y1, m1, int(m["d1"])), date(y2, m2, int(m["d2"]))
+    except (StopIteration, TypeError, ValueError):
+        return None
+    y = YEAR_RE.search(text)
+    year = int(y.group(1)) if y else (start + timedelta(days=3)).year     # Thursday decides the ISO year
+    return {"week": int(m["week"]), "year": year, "start": start, "end": end, "text": m.group(0)}
+
+
 def extract(pdf: bytes | str, filename: str | None = None) -> Extraction:
     data = pdf if isinstance(pdf, bytes) else open(pdf, "rb").read()
     ex = Extraction(filename=filename or (pdf if isinstance(pdf, str) else "upload.pdf"))
@@ -104,25 +135,22 @@ def extract(pdf: bytes | str, filename: str | None = None) -> Extraction:
     full = page.extract_text() or ""
 
     # ---- report header
-    m, y = HEADER_RE.search(full), YEAR_RE.search(full)
-    if m:
-        ex.report_week, ex.report_year = int(m.group(1)), int(m.group(5))
-        ex.period_text = m.group(0)
-    elif y:
+    h = parse_header(full)
+    if h:
+        ex.report_week, ex.report_year, ex.period_text = h["week"], h["year"], h["text"]
+    elif (y := YEAR_RE.search(full)):
         ex.report_year = int(y.group(1))
     ex.checks.append(Check("Report year and week found in header", bool(ex.report_year and ex.report_week), "error",
-                           ex.period_text or "header 'Week N (dd – dd Month YYYY)' not found"))
+                           ex.period_text or "header 'Week N (dd [Month] – dd Month YYYY)' not found"))
     if not (ex.report_year and ex.report_week):
         return ex
 
-    # ---- ISO week convention check: printed start date should equal the ISO Monday
+    # ---- ISO week convention check: printed dates should be the ISO Monday..Sunday
     try:
-        start_day, month = int(m.group(2)), MONTHS[m.group(4).lower()]
-        end_date = date(ex.report_year, month, int(m.group(3)))
-        iso_end = date.fromisocalendar(ex.report_year, ex.report_week, 7)
-        ok = iso_end == end_date and (iso_end.day - 6 == start_day or start_day > 20)
+        iso_start = date.fromisocalendar(ex.report_year, ex.report_week, 1)
+        ok = (h["start"], h["end"]) == (iso_start, iso_start + timedelta(days=6))
         ex.checks.append(Check("Report week matches ISO 8601 week (Mon–Sun)", ok, "warning",
-                               f"printed end {end_date}, ISO end {iso_end}"))
+                               f"printed {h['start']} – {h['end']}, ISO {iso_start} – {iso_start + timedelta(days=6)}"))
     except Exception as e:
         ex.checks.append(Check("Report week matches ISO 8601 week (Mon–Sun)", False, "warning", str(e)))
 

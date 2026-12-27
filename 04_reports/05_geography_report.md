@@ -1,6 +1,6 @@
 # Geography report
 
-_Generated 2026-12-27 19:39 from `03_database/dengue_real.db` by `src/reports/generate.py`._
+_Generated 2026-12-27 19:55 from `03_database/dengue_real.db` by `src/reports/generate.py`._
 
 ## Spatial unit
 
@@ -58,35 +58,35 @@ Labels found in the dengue source and the number of rows each one supplied:
 
 | original_label | reporting_unit_code | rows |
 |---|---|---|
-| Colombo | LK-11 | 785 |
-| Gampaha | LK-12 | 785 |
-| Kalutara | LK-13 | 785 |
-| Kandy | LK-21 | 785 |
-| Matale | LK-22 | 785 |
-| Nuwara Eliya | LK-23 | 4 |
+| Colombo | LK-11 | 789 |
+| Gampaha | LK-12 | 789 |
+| Kalutara | LK-13 | 789 |
+| Kandy | LK-21 | 789 |
+| Matale | LK-22 | 789 |
+| Nuwara Eliya | LK-23 | 8 |
 | NuwaraEliya | LK-23 | 781 |
-| Galle | LK-31 | 785 |
-| Matara | LK-32 | 785 |
+| Galle | LK-31 | 789 |
+| Matara | LK-32 | 789 |
 | Hambanthota | LK-33 | 781 |
-| Hambantota | LK-33 | 4 |
-| Jaffna | LK-41 | 785 |
-| Kilinochchi | LK-42 | 785 |
-| Mannar | LK-43 | 785 |
-| Vavuniya | LK-44 | 785 |
-| Mullaitivu | LK-45 | 785 |
-| Batticaloa | LK-51 | 785 |
-| Ampara | LK-52-AMP | 785 |
-| Kalmunai | LK-52-KAL | 4 |
+| Hambantota | LK-33 | 8 |
+| Jaffna | LK-41 | 789 |
+| Kilinochchi | LK-42 | 789 |
+| Mannar | LK-43 | 789 |
+| Vavuniya | LK-44 | 789 |
+| Mullaitivu | LK-45 | 789 |
+| Batticaloa | LK-51 | 789 |
+| Ampara | LK-52-AMP | 789 |
+| Kalmunai | LK-52-KAL | 8 |
 | Kalmune | LK-52-KAL | 781 |
-| Trincomalee | LK-53 | 785 |
-| Kurunegala | LK-61 | 785 |
-| Puttalam | LK-62 | 785 |
-| Anuradhapura | LK-71 | 785 |
-| Polonnaruwa | LK-72 | 785 |
-| Badulla | LK-81 | 785 |
-| Monaragala | LK-82 | 785 |
-| Ratnapura | LK-91 | 785 |
-| Kegalle | LK-92 | 785 |
+| Trincomalee | LK-53 | 789 |
+| Kurunegala | LK-61 | 789 |
+| Puttalam | LK-62 | 789 |
+| Anuradhapura | LK-71 | 789 |
+| Polonnaruwa | LK-72 | 789 |
+| Badulla | LK-81 | 789 |
+| Monaragala | LK-82 | 789 |
+| Ratnapura | LK-91 | 789 |
+| Kegalle | LK-92 | 789 |
 
 All accepted spellings (used to map any source, including NDCU PDFs and the weather file):
 

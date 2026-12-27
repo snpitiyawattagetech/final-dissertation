@@ -117,3 +117,21 @@ def test_readiness_without_primary_data(real):
     cfg, conn = real
     r = readiness(conn, cfg)
     assert not r.ready and r.n_weeks == 0
+
+
+# ------------------------------------------------------------------ header formats (no PDF needed)
+@pytest.mark.parametrize("text,week,year,start,end", [
+    ("Week 48 (23rd – 29th November 2026)", 48, 2026, "2026-11-23", "2026-11-29"),
+    ("Week 49 (30th November – 06th December 2026)", 49, 2026, "2026-11-30", "2026-12-06"),   # spans two months
+    ("Week 1 (29th December 2025 – 04th January 2026)", 1, 2026, "2025-12-29", "2026-01-04"),  # spans two years
+    ("Week 1 (29th December – 04th January 2026)", 1, 2026, "2025-12-29", "2026-01-04"),       # start year omitted
+    ("Week 53 (28th December 2026 - 03rd January 2027)", 53, 2026, "2026-12-28", "2027-01-03"),  # ISO year = 2026
+    ("Week 9 (23 Feb – 1 Mar 2026)", 9, 2026, "2026-02-23", "2026-03-01"),                   # abbreviations, no ordinals
+])
+def test_parse_header_formats(text, week, year, start, end):
+    h = ndcu_pdf.parse_header(text)
+    assert (h["week"], h["year"], h["start"].isoformat(), h["end"].isoformat()) == (week, year, start, end)
+
+
+def test_parse_header_rejects_other_text():
+    assert ndcu_pdf.parse_header("Weekly Dengue Update, no header here") is None

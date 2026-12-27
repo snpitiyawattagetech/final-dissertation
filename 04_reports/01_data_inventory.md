@@ -1,6 +1,6 @@
 # Data inventory
 
-_Generated 2026-12-27 19:39 from `03_database/dengue_real.db` by `src/reports/generate.py`._
+_Generated 2026-12-27 19:55 from `03_database/dengue_real.db` by `src/reports/generate.py`._
 
 Every source used by the prototype, as registered in the `data_sources` table (the source register). Original files
 are kept unchanged in `01_raw_sources/`; their SHA-256 hash links each file to its register entry.
@@ -10,7 +10,9 @@ are kept unchanged in `01_raw_sources/`; their SHA-256 hash links each file to i
 | file | size_kb | sha256 (first 12) | registered_as |
 |---|---|---|---|
 | 01_raw_sources/dengue/Weekly-Dengue-Update-2026-Week-48.pdf | 515.70 | 658d370f2c51 | NDCU-2026-W48-658d370f |
+| 01_raw_sources/dengue/Weekly-Dengue-Update-2026-Week-49.pdf | 514.50 | 64d417c70a09 | NDCU-2026-W49-64d417c7 |
 | 01_raw_sources/dengue/ndcu_archive/2026-W48_658d370f.pdf | 515.70 | 658d370f2c51 | NDCU-2026-W48-658d370f |
+| 01_raw_sources/dengue/ndcu_archive/2026-W49_64d417c7.pdf | 514.50 | 64d417c70a09 | NDCU-2026-W49-64d417c7 |
 | 01_raw_sources/dengue/weekly_dengue_2011_2025.csv | 2493.20 | 6847ac7ecf7b | SRC-DEN-DDH-2011-2025 |
 | 01_raw_sources/mock_synthetic/README.md | 3.90 | 9e3f635c95f4 |  |
 | 01_raw_sources/mock_synthetic/data_sources.csv | 0.90 | 34e313f15704 |  |
@@ -36,6 +38,19 @@ are kept unchanged in `01_raw_sources/`; their SHA-256 hash links each file to i
 | Format | PDF |
 | Licence / terms | Public report; check NDCU reuse terms |
 | Transformations | Table 1 extracted with pdfplumber (text-line parsing); archived as 2026-W48_658d370f.pdf; ISO week mapped to the overlapping Saturday-Friday week; 'Nil' read as 0; stored as cross-check (is_current=0), not used for modelling |
+| Limitations | nan |
+### NDCU-2026-W49-64d417c7 (dengue)
+
+| Field | Value |
+|---|---|
+| Title | Weekly Dengue Update 2026 Week 49 |
+| Organisation / owner | National Dengue Control Unit, Ministry of Health, Sri Lanka |
+| URL | https://www.dengue.health.gov.lk/weekly-report/ |
+| Access date | 2026-12-27 |
+| Period / geography | Week 49 (30th November - 06th December 2026); weeks (48, 49) of (2025, 2026); 26 districts/RDHS |
+| Format | PDF |
+| Licence / terms | Public report; check NDCU reuse terms |
+| Transformations | Table 1 extracted with pdfplumber (text-line parsing); archived as 2026-W49_64d417c7.pdf; ISO week mapped to the overlapping Saturday-Friday week; 'Nil' read as 0; stored as cross-check (is_current=0), not used for modelling |
 | Limitations | nan |
 ### SRC-DEN-DDH-2011-2025 (dengue)
 

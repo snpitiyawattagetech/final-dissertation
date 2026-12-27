@@ -1,6 +1,6 @@
 # Data dictionary
 
-_Generated 2026-12-27 19:39 from `03_database/dengue_real.db` by `src/reports/generate.py`._
+_Generated 2026-12-27 19:55 from `03_database/dengue_real.db` by `src/reports/generate.py`._
 
 Field definitions for the roadmap tables (`weekly_dengue`, `geography`, `population` are SQL views over the
 normalised tables in `03_database/sql/schema.sql`) and every model feature. Also saved as
