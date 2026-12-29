@@ -1,6 +1,6 @@
 # Model evaluation
 
-_Generated 2026-12-27 19:55 from `03_database/dengue_real.db` by `src/reports/generate.py`._
+_Generated 2026-12-28 14:54 from `03_database/dengue_real.db` by `src/reports/generate.py`._
 
 All numbers are 1-week-ahead forecasts from rolling-origin evaluation (see model-ready report). Lower MAE is better;
 "MAE vs …" is the percentage reduction in MAE relative to the baseline (positive = better than the baseline).
@@ -53,35 +53,35 @@ Seasons: NE = Dec–Feb, FIM = Mar–Apr, SW = May–Sep, SIM = Oct–Nov (by ta
 
 | unit | lightgbm MAE | previous-week MAE | MAE / mean weekly cases | rel. MAE vs seasonal-naive |
 |---|---|---|---|---|
-| Mullaitivu | 1.51 | 1.71 | 0.57 | 0.36 |
-| Vavuniya | 1.71 | 1.92 | 0.68 | 0.50 |
-| Kilinochchi | 2.01 | 2.45 | 0.49 | 0.38 |
-| Ampara | 2.32 | 2.93 | 0.45 | 0.53 |
-| Nuwara Eliya | 2.67 | 3.22 | 0.40 | 0.46 |
-| Mannar | 2.68 | 2.74 | 0.58 | 0.59 |
-| Polonnaruwa | 4.02 | 4.67 | 0.48 | 0.57 |
-| Trincomalee | 4.77 | 5.02 | 0.27 | 0.24 |
-| Hambantota | 5.56 | 6.62 | 0.31 | 0.39 |
-| Badulla | 5.90 | 6.72 | 0.40 | 0.39 |
-| Matale | 5.94 | 7.38 | 0.26 | 0.33 |
-| Monaragala | 6.13 | 6.94 | 0.34 | 0.44 |
-| Anuradhapura | 6.18 | 7.20 | 0.45 | 0.49 |
-| Kalmunai | 6.26 | 7.18 | 0.51 | 0.38 |
-| Puttalam | 7.41 | 8.20 | 0.38 | 0.32 |
-| Batticaloa | 7.43 | 7.87 | 0.23 | 0.26 |
-| Matara | 8.04 | 9.69 | 0.29 | 0.41 |
-| Kegalle | 8.96 | 11.42 | 0.26 | 0.35 |
-| Kurunegala | 9.07 | 11.14 | 0.27 | 0.29 |
-| Galle | 9.53 | 11.49 | 0.23 | 0.29 |
-| Kalutara | 10.19 | 12.73 | 0.21 | 0.23 |
-| Jaffna | 11.61 | 17.28 | 0.18 | 0.11 |
-| Kandy | 13.75 | 16.42 | 0.16 | 0.19 |
-| Ratnapura | 15.36 | 17.06 | 0.22 | 0.46 |
-| Gampaha | 19.03 | 20.31 | 0.15 | 0.26 |
-| Colombo | 30.17 | 33.20 | 0.13 | 0.27 |
+| Mullaitivu | 1.51 | 1.71 | 0.60 | 0.36 |
+| Vavuniya | 1.71 | 1.92 | 0.50 | 0.50 |
+| Kilinochchi | 2.01 | 2.45 | 0.55 | 0.38 |
+| Ampara | 2.32 | 2.93 | 0.25 | 0.53 |
+| Nuwara Eliya | 2.67 | 3.22 | 0.23 | 0.46 |
+| Mannar | 2.68 | 2.74 | 0.68 | 0.59 |
+| Polonnaruwa | 4.02 | 4.67 | 0.35 | 0.57 |
+| Trincomalee | 4.77 | 5.02 | 0.28 | 0.24 |
+| Hambantota | 5.56 | 6.62 | 0.17 | 0.39 |
+| Badulla | 5.90 | 6.72 | 0.24 | 0.39 |
+| Matale | 5.94 | 7.38 | 0.22 | 0.33 |
+| Monaragala | 6.13 | 6.94 | 0.28 | 0.44 |
+| Anuradhapura | 6.18 | 7.20 | 0.35 | 0.49 |
+| Kalmunai | 6.26 | 7.18 | 0.26 | 0.38 |
+| Puttalam | 7.41 | 8.20 | 0.26 | 0.32 |
+| Batticaloa | 7.43 | 7.87 | 0.21 | 0.26 |
+| Matara | 8.04 | 9.69 | 0.13 | 0.41 |
+| Kegalle | 8.96 | 11.42 | 0.19 | 0.35 |
+| Kurunegala | 9.07 | 11.14 | 0.21 | 0.29 |
+| Galle | 9.53 | 11.49 | 0.13 | 0.29 |
+| Kalutara | 10.19 | 12.73 | 0.11 | 0.23 |
+| Jaffna | 11.61 | 17.28 | 0.21 | 0.11 |
+| Kandy | 13.75 | 16.42 | 0.11 | 0.19 |
+| Ratnapura | 15.36 | 17.06 | 0.18 | 0.46 |
+| Gampaha | 19.03 | 20.31 | 0.08 | 0.26 |
+| Colombo | 30.17 | 33.20 | 0.09 | 0.27 |
 
-Best five units (lowest error relative to their case level): Colombo, Gampaha, Kandy, Jaffna, Kalutara.
-Worst five: Vavuniya, Mannar, Mullaitivu, Kalmunai, Kilinochchi.
+Best five units (lowest error relative to their case level): Gampaha, Colombo, Kandy, Kalutara, Matara.
+Worst five: Mannar, Mullaitivu, Kilinochchi, Vavuniya, Anuradhapura.
 
 ![fig_unit_relative_error.png](../05_figures/fig_unit_relative_error.png)
 

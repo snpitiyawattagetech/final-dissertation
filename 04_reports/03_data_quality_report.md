@@ -1,6 +1,6 @@
 # Data-quality report (dengue)
 
-_Generated 2026-12-27 19:55 from `03_database/dengue_real.db` by `src/reports/generate.py`._
+_Generated 2026-12-28 14:54 from `03_database/dengue_real.db` by `src/reports/generate.py`._
 
 Created before any model is trained (roadmap Stage 3). Study period: **2011-01-01 → 2025-12-13**.
 
@@ -60,8 +60,9 @@ Full list: `qa_issues` table (issue_type = LABEL_MISMATCH).
 
 | table_name | issue_type | action | n_issues |
 |---|---|---|---|
-| dengue_reports | CROSSCHECK_DIFF | FLAGGED | 91 |
-| dengue_reports | OTHER | MAPPED | 6 |
+| dengue_reports | CROSSCHECK_DIFF | FLAGGED | 2334 |
+| dengue_reports | OTHER | MAPPED | 254 |
+| dengue_reports | TOTAL_MISMATCH | FLAGGED | 12 |
 | dengue_reports | NAME_VARIANT | MAPPED | 3 |
 | epi_weeks | LABEL_MISMATCH | FLAGGED | 366 |
 

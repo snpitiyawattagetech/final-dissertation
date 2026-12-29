@@ -135,3 +135,88 @@ def test_parse_header_formats(text, week, year, start, end):
 
 def test_parse_header_rejects_other_text():
     assert ndcu_pdf.parse_header("Weekly Dengue Update, no header here") is None
+
+
+# ------------------------------------------------------------------ 2026 report quirks
+@pytest.mark.parametrize("raw", ["Ni", "Nil", "NIL", "Nill"])
+def test_nil_typos_read_as_zero(raw):
+    assert ndcu_pdf.parse_value(raw) == (0, "nil")
+    assert ndcu_pdf.ROW_RE.match(f"Vavuniya Nil {raw} 4 10 28 94")
+
+
+def test_week_one_two_year_column_labels():
+    e = ndcu_pdf.Extraction(filename="w1.pdf")
+    e.years, e.weeks = (2025, 2026), (52, 1)          # parsed from "2024/2025 2025/2026"
+    p = ndcu_pdf.column_periods(e)
+    assert p["cur_wk_a"] == (2025, 52) and p["cur_wk_b"] == (2026, 1)
+    assert p["prev_wk_a"] == (2024, 52) and p["prev_wk_b"] == (2025, 1)
+
+
+# ------------------------------------------------------------------ NDCU as primary data after the CSV ends
+def test_promote_ndcu_only_after_primary_end(ex, real):
+    from src.ingest.store import primary_csv_end, promote_ndcu
+    cfg, conn = real
+    conn.execute("INSERT INTO data_sources (source_id, dataset, title, publisher, access_date) "
+                 "VALUES ('P','dengue','primary','test','2026-01-01')")
+    conn.execute("INSERT INTO dengue_reports (district_code, week_start, raw_district_name, raw_value, reported_cases, "
+                 "is_current, source_id) VALUES ('LK-11', '2025-11-22', 'x', '999', 999, 1, 'P')")
+    save_report(conn, ex, PDF.read_bytes(), cfg)
+    assert primary_csv_end(conn) == "2025-11-22"
+    cfg["real_data"]["ndcu_role"] = "extend"
+    r = promote_ndcu(conn, cfg)
+    assert r["ndcu_weeks"] == 2 and r["first"] == "2026-11-14" and r["ndcu_unit_weeks"] == 52
+    assert conn.execute("SELECT reported_cases FROM v_dengue_current WHERE district_code='LK-11' "
+                        "AND week_start='2025-11-22'").fetchone()[0] == 999            # CSV week never replaced
+    assert conn.execute("SELECT COUNT(*) FROM v_dengue_current WHERE week_start='2025-11-15'").fetchone()[0] == 0
+    assert conn.execute("SELECT reported_cases FROM v_dengue_current WHERE district_code='LK-11' "
+                        "AND week_start='2026-11-21'").fetchone()[0] == 604
+    assert promote_ndcu(conn, cfg) == r                                                # idempotent
+    cfg["real_data"]["ndcu_role"] = "crosscheck"
+    assert promote_ndcu(conn, cfg)["demoted"] == 52
+    assert conn.execute("SELECT COUNT(*) FROM v_dengue_current WHERE week_start > '2025-11-22'").fetchone()[0] == 0
+
+
+def test_newest_report_revision_wins(real):
+    from src.ingest.store import promote_ndcu
+    cfg, conn = real
+    cfg["real_data"]["ndcu_role"] = "extend"
+    conn.execute("INSERT INTO data_sources (source_id, dataset, title, publisher, access_date) VALUES "
+                 "('P','dengue','primary','t','2026-01-01')")
+    for sid in ("NDCU-A", "NDCU-B"):
+        conn.execute("INSERT INTO data_sources (source_id, dataset, title, publisher, access_date) "
+                     "VALUES (?, 'dengue', ?, 't', '2026-01-01')", (sid, sid))
+    conn.execute("INSERT INTO dengue_reports (district_code, week_start, raw_district_name, raw_value, reported_cases, "
+                 "is_current, source_id) VALUES ('LK-11', '2026-01-03', 'x', '1', 1, 1, 'P')")
+    rows = [("NDCU-A", "2026-01-10", 1, 50), ("NDCU-B", "2026-01-17", 2, 55)]        # B = later report, revised (*)
+    for sid, rep, ver, v in rows:
+        conn.execute("INSERT INTO dengue_reports (district_code, week_start, raw_district_name, raw_value, reported_cases, "
+                     "report_version, is_current, source_id, source_report_week) VALUES ('LK-11', '2026-01-10', 'Colombo', "
+                     "?, ?, ?, 0, ?, ?)", (str(v), v, ver, sid, rep))
+    promote_ndcu(conn, cfg)
+    assert conn.execute("SELECT reported_cases FROM v_dengue_current WHERE week_start='2026-01-10'").fetchone()[0] == 55
+
+
+# ------------------------------------------------------------------ Table 3: sentinel hospitals
+def test_sentinel_hospital_table(ex):
+    h = ndcu_pdf.sentinel_hospitals(PDF.read_bytes())
+    assert len(h) >= 30 and h.raw_name.is_unique
+    nm = h.set_index("raw_name")
+    assert {"NHSL", "NIID", "LRH"} <= set(nm.index)
+    assert all(ndcu_pdf.parse_value(v)[0] is not None for v in h.week_b)
+
+
+@pytest.mark.parametrize("raw", ["TH – Colombo South", "TH-Colombo South", "TH - Colombo  South"])
+def test_hospital_key(raw):
+    assert ndcu_pdf.hospital_key(raw) == "th colombo south"
+
+
+def test_hospital_import_maps_every_name(ex, real):
+    from src.ingest.store import import_hospital_tables
+    cfg, conn = real
+    save_report(conn, ex, PDF.read_bytes(), cfg)
+    r = import_hospital_tables(conn, [PDF], cfg)
+    assert r["unknown_names"] == [] and r["rows"] > 60
+    assert set(w for (w,) in conn.execute("SELECT DISTINCT week_start FROM hospital_weekly")) == {"2026-11-14", "2026-11-21"}
+    assert import_hospital_tables(conn, [PDF], cfg)["rows"] == r["rows"]               # idempotent
+    assert conn.execute("SELECT COUNT(*) FROM hospitals h LEFT JOIN districts d USING (district_code) "
+                        "WHERE d.district_code IS NULL").fetchone()[0] == 0

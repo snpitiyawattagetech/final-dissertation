@@ -1,6 +1,6 @@
 # Weather-alignment report
 
-_Generated 2026-12-27 19:55 from `03_database/dengue_real.db` by `src/reports/generate.py`._
+_Generated 2026-12-28 14:54 from `03_database/dengue_real.db` by `src/reports/generate.py`._
 
 ## Source and station assignment
 
@@ -27,9 +27,9 @@ rain-day lags [1, 2], temperature lags [1, 2, 3, 4, 5], humidity lags [1, 3, 5].
 
 | index | value |
 |---|---|
-| n | 142454 |
+| n | 151762 |
 | first | 2011-01-01 |
-| last | 2025-12-31 |
+| last | 2026-12-24 |
 | rain_null | 0 |
 | tmax_null | 0 |
 | rh_null | 0 |
@@ -38,15 +38,15 @@ rain-day lags [1, 2], temperature lags [1, 2, 3, 4, 5], humidity lags [1, 3, 5].
 
 | index | value |
 |---|---|
-| unit_weeks | 20358 |
-| full_weeks | 20332 |
+| unit_weeks | 21684 |
+| full_weeks | 21658 |
 | partial_weeks | 26 |
 | empty_weeks | 0 |
 | rain_null | 0 |
 | temp_null | 0 |
 | rh_null | 0 |
 | first_week | 2011-01-01 |
-| last_week | 2025-12-27 |
+| last_week | 2026-12-19 |
 
 | index | mean (max/min for extremes) |
 |---|---|

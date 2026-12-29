@@ -208,6 +208,9 @@ WITH ndcu AS (
                                    ORDER BY r.source_report_week DESC, r.report_version DESC) AS rn
     FROM dengue_reports r JOIN data_sources s ON s.source_id = r.source_id
     WHERE r.is_current = 0 AND s.source_id LIKE 'NDCU-%'
+      -- only weeks covered by the primary CSV (later weeks: NDCU itself is the current value)
+      AND r.week_start <= COALESCE((SELECT MAX(week_start) FROM dengue_reports
+                                    WHERE is_current = 1 AND source_id NOT LIKE 'NDCU-%'), '9999-12-31')
 )
 SELECT n.district_code, d.district_name, n.week_start, n.source_week_label AS ndcu_week,
        n.reported_cases AS ndcu_cases, c.reported_cases AS primary_cases,

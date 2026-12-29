@@ -1,6 +1,6 @@
 # Explanation report
 
-_Generated 2026-12-27 19:55 from `03_database/dengue_real.db` by `src/reports/generate.py`._
+_Generated 2026-12-28 14:54 from `03_database/dengue_real.db` by `src/reports/generate.py`._
 
 Explained model: **LightGBM (gradient boosting)** (best tree-based model on the validation period), test-period folds.
 Permutation importance and global SHAP are averaged over the evaluated folds; stability across folds tests H2.

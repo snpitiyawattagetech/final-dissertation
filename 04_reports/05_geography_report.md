@@ -1,6 +1,6 @@
 # Geography report
 
-_Generated 2026-12-27 19:55 from `03_database/dengue_real.db` by `src/reports/generate.py`._
+_Generated 2026-12-28 14:54 from `03_database/dengue_real.db` by `src/reports/generate.py`._
 
 ## Spatial unit
 
@@ -58,35 +58,35 @@ Labels found in the dengue source and the number of rows each one supplied:
 
 | original_label | reporting_unit_code | rows |
 |---|---|---|
-| Colombo | LK-11 | 789 |
-| Gampaha | LK-12 | 789 |
-| Kalutara | LK-13 | 789 |
-| Kandy | LK-21 | 789 |
-| Matale | LK-22 | 789 |
-| Nuwara Eliya | LK-23 | 8 |
+| Colombo | LK-11 | 981 |
+| Gampaha | LK-12 | 981 |
+| Kalutara | LK-13 | 981 |
+| Kandy | LK-21 | 981 |
+| Matale | LK-22 | 981 |
+| Nuwara Eliya | LK-23 | 200 |
 | NuwaraEliya | LK-23 | 781 |
-| Galle | LK-31 | 789 |
-| Matara | LK-32 | 789 |
+| Galle | LK-31 | 981 |
+| Matara | LK-32 | 981 |
 | Hambanthota | LK-33 | 781 |
-| Hambantota | LK-33 | 8 |
-| Jaffna | LK-41 | 789 |
-| Kilinochchi | LK-42 | 789 |
-| Mannar | LK-43 | 789 |
-| Vavuniya | LK-44 | 789 |
-| Mullaitivu | LK-45 | 789 |
-| Batticaloa | LK-51 | 789 |
-| Ampara | LK-52-AMP | 789 |
-| Kalmunai | LK-52-KAL | 8 |
+| Hambantota | LK-33 | 200 |
+| Jaffna | LK-41 | 981 |
+| Kilinochchi | LK-42 | 981 |
+| Mannar | LK-43 | 981 |
+| Vavuniya | LK-44 | 981 |
+| Mullaitivu | LK-45 | 981 |
+| Batticaloa | LK-51 | 981 |
+| Ampara | LK-52-AMP | 981 |
+| Kalmunai | LK-52-KAL | 200 |
 | Kalmune | LK-52-KAL | 781 |
-| Trincomalee | LK-53 | 789 |
-| Kurunegala | LK-61 | 789 |
-| Puttalam | LK-62 | 789 |
-| Anuradhapura | LK-71 | 789 |
-| Polonnaruwa | LK-72 | 789 |
-| Badulla | LK-81 | 789 |
-| Monaragala | LK-82 | 789 |
-| Ratnapura | LK-91 | 789 |
-| Kegalle | LK-92 | 789 |
+| Trincomalee | LK-53 | 981 |
+| Kurunegala | LK-61 | 981 |
+| Puttalam | LK-62 | 981 |
+| Anuradhapura | LK-71 | 981 |
+| Polonnaruwa | LK-72 | 981 |
+| Badulla | LK-81 | 981 |
+| Monaragala | LK-82 | 981 |
+| Ratnapura | LK-91 | 981 |
+| Kegalle | LK-92 | 981 |
 
 All accepted spellings (used to map any source, including NDCU PDFs and the weather file):
 

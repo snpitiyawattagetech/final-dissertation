@@ -11,3 +11,8 @@ __pycache__/
 *Dissertation Proposal*.pdf
 MSc_Dengue_Forecasting_Project_Completion_Roadmap.docx
 ~$*
+
+# dashboard upload copies (the same reports are in 01_raw_sources/dengue/ndcu_2026/)
+01_raw_sources/dengue/ndcu_archive/*
+!01_raw_sources/dengue/ndcu_archive/2026-W48_658d370f.pdf
+!01_raw_sources/dengue/ndcu_archive/2026-W49_64d417c7.pdf

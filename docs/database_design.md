@@ -121,3 +121,18 @@ erDiagram
 - **Roadmap views.** `weekly_dengue`, `geography` and `population`. `v_ablation` compares feature sets; `v_leaderboard`
   and `v_predictions_actuals` show the main feature set only.
 - **QA codes.** `LABEL_MISMATCH` (the source week label differs from the calendar) and `CROSSCHECK_DIFF` (NDCU differs from the primary dataset).
+
+## Custom forecasts and optional context data (schema v4–v5)
+
+| Table | Contents |
+|---|---|
+| `custom_runs` | one saved custom forecast: model, feature set, units, period, full spec (incl. weather scenario), summary, software versions, data hash |
+| `custom_predictions` | its weekly rows (backtest / future), interval, baselines; `extra_json` holds the normal-weather forecast, weather used and the usual range |
+| `case_breakdown` | official dengue cases by `age_group` or `sex`, per unit or national (`district_code` NULL), per year |
+| `hospitals`, `hospital_admissions` | official dengue admissions (and deaths) per hospital and year, each hospital linked to its RDHS unit |
+| `demand_assumptions` | planning ratios (admission rate, length of stay, HDU share, tests per admission / case) with a required source |
+
+The context tables are filled only from researcher-supplied files (`01_raw_sources/demographics`, `01_raw_sources/hospital`;
+templates are never loaded). They are not model inputs, so loading them does not retrain any model. Re-loading a changed
+file replaces the rows of its previous version (cascade from `data_sources`). Older databases receive the new tables and
+columns when the pipeline or the Custom forecast page opens them (`create_schema`, additive only).

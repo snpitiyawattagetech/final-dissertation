@@ -5,7 +5,9 @@ Run:  .venv/bin/streamlit run 08_dashboard/dashboard.py
 Sidebar:
   Dataset  - Real (RDHS weekly dengue 2011-2025 + NASA POWER weather) or Mock (synthetic development data);
              the two live in separate databases and are never mixed.
-  Page     - Forecasts (read-only views) or Upload reports (add NDCU PDFs as a cross-check + run the pipeline).
+  Page     - Forecasts (evaluation results), Custom forecast (choose units, model, features and dates and
+             run a forecast), or Upload reports (add NDCU weekly PDFs: cross-check up to 2025-12-13,
+             data after that).
 """
 
 from __future__ import annotations
@@ -40,9 +42,9 @@ dataset = st.sidebar.radio("Dataset", ["real", "mock"], key="dataset", horizonta
                            format_func={"mock": "🧪 Mock", "real": "📄 Real (RDHS)"}.get,
                            help="Real = weekly dengue cases by RDHS 2011–2025 with NASA POWER weather. "
                                 "Mock = synthetic data for pipeline development only.")
-page = st.sidebar.radio("Page", ["Forecasts", "Upload reports"], key="page", horizontal=True)
+page = st.sidebar.radio("Page", ["Forecasts", "Custom forecast", "Upload reports"], key="page")
 CFG = load_config(dataset)
-DB = CFG["data"]["db_path"]
+DB = Path(st.session_state["_test_db"]) if "_test_db" in st.session_state else CFG["data"]["db_path"]   # tests use a copy
 WEEK_RULE = "Saturday–Friday" if CFG["data"]["calendar"] == "sat_fri" else "ISO, Monday–Sunday"
 
 
@@ -65,6 +67,10 @@ def q(sql: str, params: tuple = ()) -> pd.DataFrame:
 if page == "Upload reports":
     from app_upload import upload_page
     upload_page()
+    st.stop()
+if page == "Custom forecast":
+    from app_custom import custom_page
+    custom_page(dataset, DB)
     st.stop()
 
 if not DB.exists():
@@ -138,7 +144,7 @@ with tabs[0]:
         st.markdown("**Baseline comparison (this unit and week)**")
         st.dataframe(b[["model", "y_pred", "y_lower", "y_upper", "y_true"]].rename(
             columns={"y_pred": "forecast", "y_lower": "80% low", "y_upper": "80% high", "y_true": "actual"}).round(0),
-            hide_index=True, use_container_width=True)
+            hide_index=True, width="stretch")
     with cB:
         st.markdown("**Model accuracy summary (test period, MAE in cases)**")
         acc = q("""SELECT e.model_name, r.scope, r.value FROM evaluation_results r JOIN experiments e USING (experiment_id)
@@ -147,7 +153,7 @@ with tabs[0]:
         acc = acc.pivot(index="model_name", columns="scope", values="value").rename(
             columns={"pooled": "all units", district: name_of[district]})
         acc.index = acc.index.map(MODEL_LABEL)
-        st.dataframe(acc.round(2), use_container_width=True)
+        st.dataframe(acc.round(2), width="stretch")
     cov = q("""SELECT ROUND(100.0*SUM(reported_cases IS NOT NULL)/COUNT(*),1) dengue,
                       ROUND(100.0*SUM(rain_mm IS NOT NULL)/COUNT(*),1) weather, COUNT(*) n,
                       MAX(CASE WHEN reported_cases IS NOT NULL THEN week_start END) last_obs
@@ -164,7 +170,7 @@ with tabs[0]:
     sp.add_scatter(x=rw.week_start, y=rw.reported_cases, line=dict(color=ACTUAL_COLOR, width=2), name="cases", row=1, col=1)
     sp.add_bar(x=rw.week_start, y=rw.rain_mm, marker_color=RAIN_COLOR, name="rainfall", row=2, col=1)
     sp.update_layout(height=380, showlegend=False, margin=dict(t=30, b=10), hovermode="x unified")
-    st.plotly_chart(sp, use_container_width=True)
+    st.plotly_chart(sp, width="stretch")
     wk = P[P.target_week == target_week].sort_values("y_pred", ascending=False)
     if len(wk):
         top = wk.iloc[0]
@@ -198,7 +204,7 @@ with tabs[1]:
     fig.update_layout(height=540, hovermode="x unified", legend=dict(orientation="h", y=-0.12), margin=dict(t=20))
     fig.update_yaxes(title_text="Reported cases", row=1, col=1)
     fig.update_yaxes(title_text="Rain (mm)", row=2, col=1)
-    st.plotly_chart(fig, use_container_width=True)
+    st.plotly_chart(fig, width="stretch")
     st.caption(f"Forecast lines cover the held-out test period ({weeks[0]} → {weeks[-1]}, rolling-origin); "
                "earlier weeks show observed data only.")
 
@@ -213,14 +219,14 @@ with tabs[2]:
                      labels={"y_pred": "Forecast reported cases", "district_name": ""},
                      color_discrete_sequence=[MODEL_COLOR[model]])
         bar.update_layout(height=430, margin=dict(t=10))
-        st.plotly_chart(bar, use_container_width=True)
+        st.plotly_chart(bar, width="stretch")
     with c2:
         mp = px.scatter_map(wk, lat="centroid_lat", lon="centroid_lon", size="y_pred", color="climate_zone",
                             hover_name="district_name", hover_data={"y_pred": ":.0f", "centroid_lat": False, "centroid_lon": False},
                             size_max=40, zoom=6.0, center={"lat": 7.8, "lon": 80.7}, height=430,
                             color_discrete_map={"wet": "#257de0", "intermediate": "#00b894", "dry": "#f47230"})
         mp.update_layout(map_style="open-street-map", margin=dict(t=10, b=0, l=0, r=0))
-        st.plotly_chart(mp, use_container_width=True)
+        st.plotly_chart(mp, width="stretch")
         st.caption("Bubble = reporting-unit weather point, size = forecast. (Map tiles need internet.)")
     st.markdown("**Per-100k view** (population-normalised, secondary analysis)")
     pop = q("SELECT district_code, population FROM population_records WHERE year=?", (int(target_week[:4]),))
@@ -231,7 +237,7 @@ with tabs[2]:
         wk2 = wk.merge(pop, on="district_code")
         wk2["forecast_per_100k"] = wk2.y_pred / wk2.population * 1e5
         st.dataframe(wk2[["district_name", "y_pred", "population", "forecast_per_100k"]]
-                     .sort_values("forecast_per_100k", ascending=False).round(1), hide_index=True, use_container_width=True)
+                     .sort_values("forecast_per_100k", ascending=False).round(1), hide_index=True, width="stretch")
 
 # --------------------------------------------------------------------------- 4. models
 with tabs[3]:
@@ -243,7 +249,7 @@ with tabs[3]:
     st.dataframe(t[["model", "mae", "rmse", "mase", "rel_mae_vs_snaive", "mae_fold_std", "dm_pvalue_vs_snaive", "n_obs"]]
                  .rename(columns={"mae": "MAE", "rmse": "RMSE", "mase": "MASE", "rel_mae_vs_snaive": "MAE / seasonal-naive",
                                   "mae_fold_std": "MAE std across folds", "dm_pvalue_vs_snaive": "DM p-value vs seasonal-naive"})
-                 .round(3), hide_index=True, use_container_width=True)
+                 .round(3), hide_index=True, width="stretch")
     st.caption("MAE = mean absolute error in reported cases (primary metric). DM = Diebold–Mariano test "
                "(HLN-corrected) on weekly absolute errors; p < 0.05 means a significant difference from seasonal-naive.")
     c1, c2 = st.columns(2)
@@ -254,7 +260,7 @@ with tabs[3]:
         f = px.line(fm, x="fold_id", y="mae", color="model_name", color_discrete_map=MODEL_COLOR,
                     labels={"fold_id": "Fold (4-week block)", "mae": "MAE", "model_name": "Model"}, title="MAE per fold (stability over time)")
         f.for_each_trace(lambda tr: tr.update(name=MODEL_LABEL[tr.name]))
-        st.plotly_chart(f, use_container_width=True)
+        st.plotly_chart(f, width="stretch")
     with c2:
         dm = q("""SELECT e.model_name, r.scope AS district_code, r.value AS rel FROM evaluation_results r
                   JOIN experiments e USING (experiment_id)
@@ -265,7 +271,7 @@ with tabs[3]:
                       color_continuous_scale="RdYlGn_r", zmin=0.2, zmax=1.2, aspect="auto",
                       title="MAE relative to seasonal-naive, by reporting unit (<1 = better)")
         h.update_layout(height=max(420, 22 * dm.district.nunique()))
-        st.plotly_chart(h, use_container_width=True)
+        st.plotly_chart(h, width="stretch")
     hi = q("""SELECT e.model_name, r.scope, r.value mae, r.n_obs FROM evaluation_results r JOIN experiments e USING (experiment_id)
               WHERE e.phase=? AND e.feature_set='full' AND r.metric='MAE' AND r.fold_id=0
               AND (r.scope IN ('high_incidence','low_incidence') OR r.scope LIKE 'season_%')""", (phase,))
@@ -273,13 +279,13 @@ with tabs[3]:
     st.markdown("**Error by period** — high = above each unit's pre-period 90th percentile, low = at or below its 25th; "
                 "seasons by target week (NE Dec–Feb, FIM Mar–Apr, SW May–Sep, SIM Oct–Nov)")
     if len(hi):
-        st.dataframe(hi.pivot_table(index="model", columns="scope", values="mae").round(2), use_container_width=True)
+        st.dataframe(hi.pivot_table(index="model", columns="scope", values="mae").round(2), width="stretch")
     ab = q("SELECT model_name, feature_set, mae FROM v_ablation WHERE phase=? AND model_name IN ('random_forest','lightgbm')", (phase,))
     if ab.feature_set.nunique() > 1:
         st.markdown("**Feature-set ablation** (MAE; cases only → + rainfall → + all weather → + seasonality & geography)")
         order = list(CFG["features"]["sets"])
         t2 = ab.pivot(index="feature_set", columns="model_name", values="mae").reindex(order).rename(columns=MODEL_LABEL)
-        st.dataframe(t2.round(2), use_container_width=True)
+        st.dataframe(t2.round(2), width="stretch")
 
 # --------------------------------------------------------------------------- 5. explanations
 with tabs[4]:
@@ -294,13 +300,13 @@ with tabs[4]:
         st.plotly_chart(px.bar(g, x="mean_importance", y="feature_name", orientation="h",
                                title="Grouped permutation importance (MAE increase, cases)",
                                labels={"mean_importance": "MAE increase", "feature_name": ""},
-                               color_discrete_sequence=[MODEL_COLOR[xm]]), use_container_width=True)
+                               color_discrete_sequence=[MODEL_COLOR[xm]]), width="stretch")
     with c2:
         s = gi[gi.method == "shap_global"].nlargest(12, "mean_importance").sort_values("mean_importance")
         st.plotly_chart(px.bar(s, x="mean_importance", y="feature_name", orientation="h",
                                title="Global SHAP: mean |SHAP| (top 12, log scale of model)",
                                labels={"mean_importance": "mean |SHAP|", "feature_name": ""},
-                               color_discrete_sequence=[MODEL_COLOR[xm]]), use_container_width=True)
+                               color_discrete_sequence=[MODEL_COLOR[xm]]), width="stretch")
 
     st.markdown(f"**Local explanation — {name_of[district]}, week starting {target_week}**")
     loc = q("""SELECT x.feature_name, x.value, x.feature_value FROM explanations x
@@ -323,7 +329,7 @@ with tabs[4]:
             totals=dict(marker_color="#2f6fdf")))
         wf.update_layout(height=480, title="SHAP waterfall (red pushes the forecast up, green down)", margin=dict(t=40))
         wf.update_yaxes(autorange="reversed")
-        st.plotly_chart(wf, use_container_width=True)
+        st.plotly_chart(wf, width="stretch")
         st.caption(f"Starts from the model's average output ({base:.2f}) on its internal log scale; "
                    "bars add up to this district-week's forecast.")
     else:
@@ -336,27 +342,27 @@ with tabs[4]:
     for (e, meth), g in ex.groupby(["experiment_id", "method"]):
         imp = g.pivot(index="fold_id", columns="feature_name", values="value")
         rows.append({"model": MODEL_LABEL.get(e.replace("_test", ""), e), "method": meth, **stability(imp)})
-    st.dataframe(pd.DataFrame(rows).round(3), hide_index=True, use_container_width=True)
+    st.dataframe(pd.DataFrame(rows).round(3), hide_index=True, width="stretch")
     st.caption("Mean Spearman ρ / Kendall's W / top-5 Jaccard of feature rankings across folds — closer to 1 = more stable.")
 
 # --------------------------------------------------------------------------- 6. data & limitations
 with tabs[5]:
     st.subheader("Data sources (provenance register)")
     st.dataframe(q("SELECT source_id, title, publisher, access_date, coverage, format, licence, is_synthetic, limitations FROM data_sources"),
-                 hide_index=True, use_container_width=True)
+                 hide_index=True, width="stretch")
     st.subheader("Completeness of the target (reported cases)")
     comp = q("SELECT district_name, epi_year, ROUND(100.0*SUM(reported_cases IS NOT NULL)/COUNT(*),1) pct "
              "FROM v_weekly_panel WHERE week_start BETWEEN (SELECT MIN(week_start) FROM v_dengue_current) "
              "AND (SELECT MAX(week_start) FROM v_dengue_current) GROUP BY 1,2")
     st.plotly_chart(px.imshow(comp.pivot(index="district_name", columns="epi_year", values="pct"), text_auto=True,
                               color_continuous_scale="Blues", zmin=80, zmax=100, aspect="auto",
-                              labels={"color": "% weeks present"}), use_container_width=True)
+                              labels={"color": "% weeks present"}), width="stretch")
     st.subheader("Data-quality issues handled by the pipeline")
-    st.dataframe(q("SELECT * FROM v_qa_summary"), hide_index=True, use_container_width=True)
+    st.dataframe(q("SELECT * FROM v_qa_summary"), hide_index=True, width="stretch")
     xc = q("SELECT district_name, week_start, ndcu_week, ndcu_cases, primary_cases, difference FROM v_ndcu_crosscheck ORDER BY week_start DESC, district_name")
     if len(xc):
         st.subheader("NDCU weekly reports — cross-check against the primary dataset")
-        st.dataframe(xc, hide_index=True, use_container_width=True)
+        st.dataframe(xc, hide_index=True, width="stretch")
     v = CFG["validation"]
     st.subheader("Definitions & limitations")
     st.markdown(f"""

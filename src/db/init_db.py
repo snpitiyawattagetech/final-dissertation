@@ -28,8 +28,16 @@ CALENDAR_END = date(2026, 12, 28)      # Monday, ISO 2026-W53 (room for forward 
 
 
 # --------------------------------------------------------------------------- schema
+# Columns added after a table was first released: (table, column, type). CREATE TABLE IF NOT EXISTS
+# does not change an existing table, so older databases get them here.
+ADDED_COLUMNS = [("custom_predictions", "extra_json", "TEXT")]
+
+
 def create_schema(conn: sqlite3.Connection) -> None:
     conn.executescript((SQL_DIR / "schema.sql").read_text())
+    for table, col, typ in ADDED_COLUMNS:
+        if col not in {r[1] for r in conn.execute(f"PRAGMA table_info({table})")}:
+            conn.execute(f"ALTER TABLE {table} ADD COLUMN {col} {typ}")
     conn.executescript((SQL_DIR / "views.sql").read_text())
 
 

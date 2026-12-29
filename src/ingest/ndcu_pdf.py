@@ -24,7 +24,7 @@ from datetime import date, timedelta
 import pandas as pd
 import pdfplumber
 
-TOKEN = r"(?:\d[\d,]*\*?|Nil|nil|NIL|-)"
+TOKEN = r"(?:\d[\d,]*\*?|[Nn][Ii][Ll]{0,2}|-)"          # 'Ni' / 'Nill' typos occur in 2026 reports
 ROW_RE = re.compile(rf"^\s*([A-Za-z][A-Za-z .'\-/()]*?)\s*\*?\s+((?:{TOKEN}\s+){{5}}{TOKEN})\s*$")
 # "Week 48 (23rd – 29th November 2026)", "Week 49 (30th November – 06th December 2026)",
 # "Week 1 (29th December 2025 – 04th January 2026)": the start month / year are printed only when they differ.
@@ -74,7 +74,7 @@ def parse_value(raw: str | None) -> tuple[int | None, str | None]:
     if raw is None:
         return None, "missing"
     s = raw.strip()
-    if s.lower() == "nil":
+    if s.lower() in ("nil", "ni", "nill"):
         return 0, "nil"
     if s == "-":
         return None, "dash"
@@ -157,9 +157,13 @@ def extract(pdf: bytes | str, filename: str | None = None) -> Extraction:
     # ---- table
     text = _table_text(page)
     lines = [ln.strip() for ln in text.splitlines() if ln.strip()]
-    yrs = next((list(map(int, re.findall(r"\b(20\d\d)\b", ln))) for ln in lines
-                if ln.lower().startswith("district") and len(re.findall(r"\b20\d\d\b", ln)) >= 2), None)
-    wks = next((list(map(int, ln.split())) for ln in lines if re.fullmatch(r"(\d{1,2}\s+){3}\d{1,2}", ln)), None)
+    # Year labels are "2025 2026", or "2024/2025 2025/2026" in week-1 reports (week 52 of the earlier
+    # year next to week 1 of the later one): then the year of each pair is its later year.
+    yrs = next(([int(m.group(2) or m.group(1)) for m in re.finditer(r"\b(20\d\d)(?:/(20\d\d))?\b", ln)]
+                for ln in lines if ln.lower().startswith("district") and len(re.findall(r"\b20\d\d\b", ln)) >= 2),
+               None)
+    wks = next((list(map(int, ln.replace("*", "").split())) for ln in lines
+                if re.fullmatch(r"(\d{1,2}\*{0,2}\s+){3}\d{1,2}\*{0,2}", ln)), None)
     ex.years = (yrs[0], yrs[1]) if yrs else (ex.report_year - 1, ex.report_year)
     ex.weeks = (wks[2], wks[3]) if wks else ((ex.report_week - 1) or 52, ex.report_week)
     ex.checks.append(Check("Table column years/weeks found", bool(yrs and wks), "warning",
@@ -254,3 +258,31 @@ def cumulative(ex: Extraction, aliases: dict[str, str]) -> pd.DataFrame:
                 recs.append({"district_code": code, "year": yy, "value": parse_value(getattr(r, col))[0]})
     df = pd.DataFrame(recs)
     return df.groupby(["district_code", "year"], as_index=False).value.sum(min_count=1) if len(df) else df
+
+
+# ----------------------------------------------------------------------------- Table 3: sentinel hospitals
+HOSP_ENTRY = re.compile(r"((?:[A-Z]{2,5}\s*[–\-]\s*)?[A-Z][A-Za-z.'’()/&]*(?:\s+[A-Z][A-Za-z.'’()/&]*)*?)"
+                        r"\s+(\d+|Nil|-)\s+(\d+|Nil|-)(?=\s|$)")
+
+
+def hospital_key(name: str) -> str:
+    """'TH – Colombo South' / 'TH-Colombo South' / 'TH - Colombo South' -> 'th colombo south'."""
+    return re.sub(r"\s+", " ", re.sub(r"[–\-]", " ", name)).strip().lower()
+
+
+def sentinel_hospitals(pdf: bytes | str) -> pd.DataFrame:
+    """Table 3 'Sentinel hospitals with high average midnight totals': one row per hospital with the
+    two weekly values as printed (columns week_a, week_b = the table's two weeks)."""
+    with pdfplumber.open(io.BytesIO(pdf) if isinstance(pdf, bytes) else pdf) as doc:
+        text = "\n".join((pg.extract_text() or "") for pg in doc.pages[:2])
+    i = text.find("Table 3:")
+    if i < 0:
+        return pd.DataFrame(columns=["raw_name", "week_a", "week_b"])
+    j = text.find("Table 4", i)
+    seg = text[i: j if j > i else i + 4000]
+    rows = []
+    for m in HOSP_ENTRY.finditer(seg):
+        name = re.sub(r"\s+", " ", m.group(1)).strip()
+        if re.match(r"^(?:[A-Z]{2,5}\s*[–\-]\s*\S|[A-Z]{3,6}$)", name):
+            rows.append((name, m.group(2), m.group(3)))
+    return pd.DataFrame(rows, columns=["raw_name", "week_a", "week_b"]).drop_duplicates("raw_name")

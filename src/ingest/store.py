@@ -25,6 +25,7 @@ from pathlib import Path
 import pandas as pd
 
 from src.config import load_config
+from src.db.connection import get_connection
 from src.db.init_db import init_from_config
 from src.ingest import ndcu_pdf
 from src.pipeline.clean import alias_map
@@ -38,7 +39,52 @@ def ensure_real_db(cfg: dict | None = None) -> Path:
     db = cfg["data"]["db_path"]
     if not db.exists():
         init_from_config(cfg)
+    else:
+        extend_calendar(db, cfg)
     return db
+
+
+def extend_calendar(db, cfg: dict) -> int:
+    """Add reporting weeks up to the configured calendar_end to an existing database (never removes any)."""
+    from src.db.init_db import build_epi_weeks
+    d = cfg["data"]
+    rows = build_epi_weeks(date.fromisoformat(d["calendar_start"]), date.fromisoformat(d["calendar_end"]), d["calendar"])
+    with get_connection(db) as conn:
+        before = conn.execute("SELECT COUNT(*) FROM epi_weeks").fetchone()[0]
+        conn.executemany("""INSERT OR IGNORE INTO epi_weeks (week_start, week_end, epi_year, epi_week, calendar,
+                            week_of_year_sin, week_of_year_cos, monsoon_phase) VALUES (?,?,?,?,?,?,?,?)""", rows)
+        conn.commit()
+        return conn.execute("SELECT COUNT(*) FROM epi_weeks").fetchone()[0] - before
+
+
+def primary_csv_end(conn: sqlite3.Connection) -> str | None:
+    """Last week with a value from the primary dengue CSV (not from NDCU reports)."""
+    return conn.execute("""SELECT MAX(week_start) FROM dengue_reports
+                           WHERE is_current=1 AND source_id NOT LIKE 'NDCU-%'""").fetchone()[0]
+
+
+def promote_ndcu(conn: sqlite3.Connection, cfg: dict | None = None) -> dict:
+    """ndcu_role = extend: for every unit-week AFTER the primary CSV ends, the value from the newest
+    NDCU report (later reports include delayed hospital reports, marked *) becomes the current
+    value (is_current = 1). Weeks covered by the CSV are never changed. Idempotent."""
+    cfg = cfg or load_config("real")
+    role = cfg.get("real_data", {}).get("ndcu_role", "crosscheck")
+    end = primary_csv_end(conn)
+    if role != "extend" or end is None:
+        n = conn.execute("UPDATE dengue_reports SET is_current=0 WHERE source_id LIKE 'NDCU-%' AND is_current=1").rowcount
+        conn.commit()
+        return {"role": role, "demoted": n}
+    conn.execute("UPDATE dengue_reports SET is_current=0 WHERE source_id LIKE 'NDCU-%' AND is_current=1")
+    conn.execute("""UPDATE dengue_reports SET is_current=1 WHERE report_id IN (
+                        SELECT report_id FROM (
+                            SELECT report_id, ROW_NUMBER() OVER (PARTITION BY district_code, week_start
+                                   ORDER BY source_report_week DESC, report_version DESC) AS rk
+                            FROM dengue_reports WHERE source_id LIKE 'NDCU-%' AND week_start > ?) WHERE rk = 1)""", (end,))
+    r = conn.execute("""SELECT COUNT(*), COUNT(DISTINCT week_start), MIN(week_start), MAX(week_start) FROM dengue_reports
+                        WHERE is_current=1 AND source_id LIKE 'NDCU-%'""").fetchone()
+    conn.commit()
+    return {"role": role, "primary_csv_end": end, "ndcu_unit_weeks": r[0], "ndcu_weeks": r[1],
+            "first": r[2], "last": r[3]}
 
 
 def to_reporting_week(iso_monday: str, cfg: dict) -> str:
@@ -89,7 +135,8 @@ def save_report(conn: sqlite3.Connection, ex: ndcu_pdf.Extraction, pdf_bytes: by
                       "reported dengue cases by district/RDHS; cumulative year-to-date", "cases", "Public report; check NDCU reuse terms",
                       sha, f"Table 1 extracted with pdfplumber (text-line parsing); archived as {archived.name}; "
                            "ISO week mapped to the overlapping Saturday-Friday week; 'Nil' read as 0; "
-                           "stored as cross-check (is_current=0), not used for modelling",
+                           "stored as cross-check (is_current=0); with real_data.ndcu_role=extend, weeks after the "
+                           "primary CSV ends become primary data (newest report wins)",
                       "; ".join(f"{c.name}: {c.detail}" for c in failed) or None))
 
         for n in notes:
@@ -150,3 +197,76 @@ def import_folder(conn: sqlite3.Connection, paths: list[Path], cfg: dict | None 
             out.append({"file": ex.filename, "status": "failed checks",
                         "errors": [f"{c.name}: {c.detail}" for c in ex.checks if not c.ok and c.severity == "error"]})
     return out
+
+
+# ----------------------------------------------------------------------------- sentinel hospitals (Table 3)
+HOSPITAL_REF_ID = "REF-SENTINEL-HOSPITALS"
+
+
+def load_hospital_reference(conn: sqlite3.Connection, cfg: dict | None = None) -> dict[str, str]:
+    """Upsert the sentinel-hospital reference list; return {normalised printed name: hospital_id}."""
+    cfg = cfg or load_config("real")
+    path = Path(cfg["data"]["reference_dir"]) / "sentinel_hospitals.csv"
+    ref = pd.read_csv(path, dtype=str, keep_default_na=False)
+    conn.execute("""INSERT INTO data_sources (source_id, dataset, title, publisher, access_date, format, file_sha256,
+                    transformations, limitations, is_synthetic) VALUES (?, 'other', ?, ?, ?, 'CSV', ?, ?, ?, 0)
+                    ON CONFLICT (source_id) DO UPDATE SET file_sha256=excluded.file_sha256""",
+                 (HOSPITAL_REF_ID, "Sentinel hospitals and their RDHS unit", "compiled for this project",
+                  date.today().isoformat(), hashlib.sha256(path.read_bytes()).hexdigest(),
+                  "hospital names as printed in NDCU Table 3, linked to the RDHS unit of the hospital's location",
+                  "national referral hospitals (NHSL, NIID, LRH) admit patients from many units"))
+    conn.executemany("""INSERT INTO hospitals (hospital_id, hospital_name, hospital_type, district_code, source_id)
+                        VALUES (?,?,?,?,?) ON CONFLICT (hospital_id) DO UPDATE SET hospital_name=excluded.hospital_name,
+                        hospital_type=excluded.hospital_type, district_code=excluded.district_code""",
+                     [(r.hospital_id, r.hospital_name, r.hospital_type, r.district_code, HOSPITAL_REF_ID)
+                      for r in ref.itertuples()])
+    gone = {r[0] for r in conn.execute("SELECT hospital_id FROM hospitals WHERE source_id=?", (HOSPITAL_REF_ID,))} \
+        - set(ref.hospital_id)
+    conn.executemany("DELETE FROM hospitals WHERE hospital_id=?", [(g,) for g in gone])   # merged/removed entries
+    keys = {}
+    for r in ref.itertuples():
+        for a in [r.hospital_id, *r.aliases.split("|")]:
+            keys[ndcu_pdf.hospital_key(a)] = r.hospital_id
+    return keys
+
+
+def import_hospital_tables(conn: sqlite3.Connection, paths: list[Path], cfg: dict | None = None) -> dict:
+    """Table 3 of every NDCU report already registered in data_sources. Idempotent."""
+    cfg = cfg or load_config("real")
+    keys = load_hospital_reference(conn, cfg)
+    valid = {r[0] for r in conn.execute("SELECT week_start FROM epi_weeks")}
+    n, unknown = 0, set()
+    with PipelineRun(conn, "ingest", {"dataset": "sentinel_hospitals", "files": len(paths)}) as run:
+        for p in paths:
+            data = Path(p).read_bytes()
+            sid = already_loaded(conn, hashlib.sha256(data).hexdigest())
+            if not sid or not sid.startswith("NDCU-"):
+                continue
+            ex = ndcu_pdf.extract(data, Path(p).name)
+            if not ex.ok:
+                continue
+            wa, wb = ex.weeks
+            ya = ex.report_year - (1 if wa > wb else 0)
+            weeks = {"week_a": to_reporting_week(date.fromisocalendar(ya, wa, 1).isoformat(), cfg),
+                     "week_b": to_reporting_week(date.fromisocalendar(ex.report_year, wb, 1).isoformat(), cfg)}
+            rep = to_reporting_week(ex.report_week_start, cfg)
+            conn.execute("DELETE FROM hospital_weekly WHERE source_id=?", (sid,))
+            for r in ndcu_pdf.sentinel_hospitals(data).itertuples():
+                hid = keys.get(ndcu_pdf.hospital_key(r.raw_name))
+                if hid is None:
+                    unknown.add(r.raw_name)
+                    continue
+                for col, wk in weeks.items():
+                    v, _ = ndcu_pdf.parse_value(getattr(r, col))
+                    if v is None or wk not in valid:
+                        continue
+                    conn.execute("""INSERT OR REPLACE INTO hospital_weekly (hospital_id, week_start, avg_midnight_total,
+                                    raw_name, source_id, source_report_week) VALUES (?,?,?,?,?,?)""",
+                                 (hid, wk, float(v), r.raw_name, sid, rep))
+                    n += 1
+        for u in sorted(unknown):
+            run.issue("hospital_weekly", u, "UNKNOWN_NAME", "EXCLUDED", u,
+                      "add to 03_database/reference/sentinel_hospitals.csv (aliases) if legitimate")
+        run.finish(len(paths), n, f"{len(unknown)} unknown hospital names")
+    conn.commit()
+    return {"rows": n, "unknown_names": sorted(unknown)}

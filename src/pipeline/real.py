@@ -19,7 +19,7 @@ from typing import Callable
 
 import pandas as pd
 
-from src.config import PROJECT_ROOT, file_sha256, use_source
+from src.config import PROJECT_ROOT, file_sha256, load_config, use_source
 from src.db.connection import get_connection
 
 
@@ -63,7 +63,11 @@ def readiness(conn, cfg) -> Readiness:
 
 def find_local_pdfs() -> list[Path]:
     """NDCU weekly report PDFs in 01_raw_sources/dengue/ (copied manually or archived uploads)."""
-    return sorted(p for p in (PROJECT_ROOT / "01_raw_sources" / "dengue").glob("*.pdf") if p.is_file())
+    d = PROJECT_ROOT / "01_raw_sources" / "dengue"
+    cfg = load_config("real")
+    found = [*d.glob("*.pdf"), *(d / "ndcu_archive").glob("*.pdf"),          # copied / uploaded via the dashboard
+             *(Path(cfg["data"]["ndcu_dir"]).glob("*.pdf") if cfg["data"].get("ndcu_dir") else [])]
+    return sorted(p for p in found if p.is_file())
 
 
 def _loaded(conn, sha: str) -> bool:
@@ -79,11 +83,19 @@ def ingest_primary_sources(conn, cfg, log: Callable[[str], None] = print, force:
     if d["dengue_csv"].exists() and (force or not _loaded(conn, file_sha256(d["dengue_csv"]))):
         log(f"Dengue: {ingest_dengue_csv(conn, cfg)}")
         changed = True
+    wx_new = False
     if d["weather_csv"].exists() and (force or not _loaded(conn, file_sha256(d["weather_csv"]))):
         log(f"Weather: {ingest_weather_csv(conn, cfg)}")
+        changed = wx_new = True
+    ext = d.get("weather_extension_csv")
+    if ext and ext.exists() and (force or wx_new or not _loaded(conn, file_sha256(ext))):
+        log(f"Weather extension ({ext.name}): {ingest_weather_csv(conn, cfg, extension=True)}")
+        wx_new = True                                   # later period only: evaluation data unchanged
+    if wx_new:
         log(f"Weather aligned to reporting weeks: {align_weather(conn)}")
-        changed = True
     write_population_template(cfg)
+    from src.ingest.context_csv import ingest_context_folders
+    ingest_context_folders(conn, cfg, log, force)      # age/sex, hospitals, demand ratios: not model inputs
     for f in sorted(d["population_dir"].glob("*.csv")):
         if "TEMPLATE" not in f.name and (force or not _loaded(conn, file_sha256(f))):
             log(f"Population ({f.name}): {ingest_population_csv(conn, f, cfg)}")
@@ -106,7 +118,11 @@ def run_real_pipeline(log: Callable[[str], None] = print, train: bool = True, re
             if pdfs:
                 res = import_folder(conn, pdfs, cfg)
                 new = [r for r in res if r.get("status") == "saved"]
-                log(f"NDCU reports (cross-check): {len(pdfs)} found, {len(new)} new")
+                log(f"NDCU reports: {len(pdfs)} found, {len(new)} new")
+            from src.ingest.store import promote_ndcu
+            log(f"NDCU role: {promote_ndcu(conn, cfg)}")
+            from src.ingest.store import import_hospital_tables
+            log(f"Sentinel hospitals (NDCU Table 3): {import_hospital_tables(conn, pdfs, cfg)}")
             r = readiness(conn, cfg)
             log(f"Dengue weeks with data: {r.n_weeks} ({r.first_week} → {r.last_week})")
             if r.n_weeks == 0:

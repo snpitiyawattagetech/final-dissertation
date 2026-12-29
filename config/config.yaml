@@ -8,13 +8,15 @@ data:
       raw_dir: 01_raw_sources
       dengue_csv: 01_raw_sources/dengue/weekly_dengue_2011_2025.csv
       weather_csv: 01_raw_sources/weather/weather_daily_nasa_power_2011_2025.csv
+      weather_extension_csv: 01_raw_sources/weather/weather_daily_nasa_power_2026.csv   # python -m src.ingest.nasa_power
+      ndcu_dir: 01_raw_sources/dengue/ndcu_2026  # NDCU Weekly Dengue Update PDFs (downloaded from dengue.health.gov.lk)
       population_dir: 01_raw_sources/population
       data_dir: 01_raw_sources/dengue            # NDCU PDFs uploaded from the dashboard are stored here
       reference_dir: 03_database/reference       # 26 RDHS reporting units + aliases
       db_path: 03_database/dengue_real.db
       calendar: sat_fri                          # source reporting weeks run Saturday -> Friday
       calendar_start: "2011-01-01"               # first source week (a Saturday)
-      calendar_end: "2026-12-31"
+      calendar_end: "2027-12-31"                 # room for forecasts up to 52 weeks after the last data
       study: {start_week: "2011-01-01", end_week: "2025-12-13"}
       periods: {validation_start: "2022-01-01", test_start: "2024-01-01", test_end: "2025-12-13"}
     mock:                      # SYNTHETIC data for pipeline development and tests only
@@ -37,7 +39,8 @@ outputs:
 real_data:
   min_history_weeks: 168       # 12 warm-up + 52 (same week last year) + validation + test
   min_unit_completeness_pct: 90
-  ndcu_role: crosscheck        # NDCU PDFs use another system and ISO weeks: stored for comparison, not modelled
+  ndcu_role: extend            # crosscheck = NDCU only compared; extend = NDCU weekly values become the primary
+                               # data for weeks AFTER the dengue CSV ends (overlapping weeks stay cross-check)
   ndcu_period_offset_days: -2  # ISO Monday-Sunday week -> overlapping Saturday-Friday source week
 
 study:

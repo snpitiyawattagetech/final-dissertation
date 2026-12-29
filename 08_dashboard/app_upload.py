@@ -1,6 +1,7 @@
 """Upload page: add NDCU Weekly Dengue Update PDFs, check them, save them, run the pipeline.
 
-Uploads always go to the REAL dataset (03_database/dengue_real.db) as a cross-check source; the mock database is never touched.
+Uploads always go to the REAL dataset (03_database/dengue_real.db); the mock database is never touched. Weeks the
+primary CSV covers are cross-checked; later weeks extend the data (config real_data.ndcu_role = extend).
 """
 
 from __future__ import annotations
@@ -64,41 +65,42 @@ def collected_data_summary() -> None:
     pv = cur.pivot_table(index="unit", columns="week", values="reported_cases", aggfunc="first")
     pv = pv[sorted(pv.columns)[-8:]]
     pv.loc[f"Total ({len(pv)} units)"] = pv.sum()
-    st.dataframe(pv.astype("Int64"), use_container_width=True)
+    st.dataframe(pv.astype("Int64"), width="stretch")
 
     tot = cur.groupby("week_start", as_index=False).reported_cases.sum()
     fig = px.bar(tot, x="week_start", y="reported_cases", labels={"week_start": "Week starting",
                  "reported_cases": "Reported cases (all units)"}, title="Weekly reported cases in the database")
     fig.update_layout(height=320, margin=dict(t=40))
-    st.plotly_chart(fig, use_container_width=True)
+    st.plotly_chart(fig, width="stretch")
 
     xc = _rq("SELECT district_name AS unit, week_start, ndcu_week, ndcu_cases, primary_cases, difference "
              "FROM v_ndcu_crosscheck ORDER BY week_start DESC, unit")
     if len(xc):
-        st.markdown("**NDCU reports vs the primary dataset** (cross-check; NDCU values are not used for modelling)")
-        st.dataframe(xc, hide_index=True, use_container_width=True, height=260)
+        st.markdown("**NDCU reports vs the primary dataset** (weeks covered by the CSV)")
+        st.dataframe(xc, hide_index=True, width="stretch", height=260)
     with st.expander("Loaded sources (provenance register)"):
         st.dataframe(_rq("""SELECT source_id, title, access_date, coverage, file_sha256, limitations
                             FROM data_sources WHERE dataset='dengue' ORDER BY source_id"""),
-                     hide_index=True, use_container_width=True)
+                     hide_index=True, width="stretch")
     with st.expander("Data-quality log"):
-        st.dataframe(_rq("SELECT * FROM v_qa_summary"), hide_index=True, use_container_width=True)
+        st.dataframe(_rq("SELECT * FROM v_qa_summary"), hide_index=True, width="stretch")
         st.dataframe(_rq("""SELECT issue_type, action, raw_value, detail FROM qa_issues
                             WHERE issue_type IN ('REVISED_RECORD','TOTAL_MISMATCH','UNKNOWN_NAME','NAME_VARIANT','CROSSCHECK_DIFF')
-                            ORDER BY issue_id DESC LIMIT 200"""), hide_index=True, use_container_width=True)
+                            ORDER BY issue_id DESC LIMIT 200"""), hide_index=True, width="stretch")
 
 
 def upload_page() -> None:
     cfg = load_config("real")
     db = ensure_real_db(cfg)
-    st.header("📄 Upload NDCU weekly dengue reports (cross-check)")
+    st.header("📄 Upload NDCU weekly dengue reports")
     st.markdown(
         "Upload one or more **Weekly Dengue Update** PDFs from the National Dengue Control Unit "
         "([dengue.health.gov.lk/weekly-report](https://www.dengue.health.gov.lk/weekly-report/)). "
         "Table 1 (cases by RDHS) is read from each report and checked. Valid reports are saved to the **real** "
-        "database as a **cross-check source**: each ISO week is matched to the overlapping Saturday–Friday week "
-        "and compared with the primary RDHS dataset. NDCU figures come from a different notification system, so "
-        "they are not mixed into the modelling data. Uploads never touch the mock data.")
+        "database: each ISO week is matched to the overlapping Saturday–Friday week. For weeks the primary RDHS CSV "
+        "covers (to 2025-12-13), NDCU values are only **compared** with it. For later weeks they **become the data** "
+        "used for forecasting (newest report revision wins), so uploading the next week's report moves the custom "
+        "forecast forward. The sentinel-hospital table (Table 3) is read as well. Uploads never touch the mock data.")
 
     files = st.file_uploader("Weekly Dengue Update PDF(s)", type=["pdf"], accept_multiple_files=True)
     with get_connection(db) as conn:
@@ -126,9 +128,9 @@ def upload_page() -> None:
                 st.info(f"Already in the database as `{dup}`; it will be skipped.")
             checks = pd.DataFrame([{"": "✅" if c.ok else ("❌" if c.severity == "error" else "⚠️"),
                                     "check": c.name, "detail": c.detail, "severity": c.severity} for c in ex.checks])
-            st.dataframe(checks, hide_index=True, use_container_width=True)
+            st.dataframe(checks, hide_index=True, width="stretch")
             if len(ex.rows):
-                st.dataframe(_numeric_table(ex), hide_index=True, use_container_width=True, height=280)
+                st.dataframe(_numeric_table(ex), hide_index=True, width="stretch", height=280)
                 st.caption("`*` = week total may change after duplicate removal (NDCU footnote); 'Nil' = 0 cases. "
                            "Ampara and Kalmunai RDHS are kept as separate reporting units.")
 
@@ -137,7 +139,7 @@ def upload_page() -> None:
     if blocked:
         st.error("Not saved (failed checks): " + ", ".join(blocked))
 
-    label = f"💾 Save {len(to_save)} report(s) and update the cross-check" if to_save else "▶️ Refresh data checks"
+    label = f"💾 Save {len(to_save)} report(s) and update the data" if to_save else "▶️ Refresh data checks"
     if st.button(label, type="primary", disabled=not to_save and readiness_is_empty()):
         with st.status("Working…", expanded=True) as status:
             to_save.sort(key=lambda t: (t[0].report_year, t[0].report_week))     # oldest first

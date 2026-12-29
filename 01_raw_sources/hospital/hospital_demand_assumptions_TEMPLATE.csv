@@ -1,0 +1,6 @@
+parameter,reporting_unit,value,unit,source
+admission_rate,,,fraction,
+mean_length_of_stay_days,,,days,
+hdu_share_of_admissions,,,fraction,
+fbc_tests_per_admission,,,tests,
+ns1_tests_per_case,,,tests,

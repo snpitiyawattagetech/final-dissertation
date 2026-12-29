@@ -140,10 +140,17 @@ def ingest_dengue_csv(conn: sqlite3.Connection, cfg: dict | None = None) -> dict
 
 
 # ----------------------------------------------------------------------------- weather
-def ingest_weather_csv(conn: sqlite3.Connection, cfg: dict | None = None) -> dict:
+WEATHER_EXT_SOURCE_ID = "SRC-WX-NASAPOWER-EXT"
+
+
+def ingest_weather_csv(conn: sqlite3.Connection, cfg: dict | None = None, extension: bool = False) -> dict:
+    """Main NASA POWER file, or (extension=True) the later-period file written by src.ingest.nasa_power.
+    Extension days already in the main file are skipped (the main file wins)."""
     cfg = cfg or load_config("real")
-    path = cfg["data"]["weather_csv"]
+    path = cfg["data"]["weather_extension_csv" if extension else "weather_csv"]
     w = pd.read_csv(path)
+    if extension:
+        return _ingest_weather_extension(conn, cfg, path, w)
     aliases = alias_map(conn)
     ranges, sentinels = cfg["cleaning"]["weather_ranges"], set(cfg["cleaning"]["sentinels"])
 
@@ -194,6 +201,40 @@ def ingest_weather_csv(conn: sqlite3.Connection, cfg: dict | None = None) -> dic
         run.finish(n_in, len(rows))
     conn.commit()
     return {"rows_in": n_in, "rows_loaded": len(rows), "units": w.code.nunique()}
+
+
+def _ingest_weather_extension(conn, cfg, path, w) -> dict:
+    aliases = alias_map(conn)
+    ranges, sentinels = cfg["cleaning"]["weather_ranges"], set(cfg["cleaning"]["sentinels"])
+    with PipelineRun(conn, "ingest", {"dataset": "weather_extension", "file": path.name}) as run:
+        _register(conn, WEATHER_EXT_SOURCE_ID, "weather",
+                  f"Daily weather per RDHS reporting unit, {w.date.min()[:4]}-{w.date.max()[:4]} (NASA POWER, extension)",
+                  "NASA Langley Research Center, POWER Project", "https://power.larc.nasa.gov/", path,
+                  f"{w.date.min()} to {w.date.max()}; {w.geographical_reporting_unit.nunique()} units, same grid points",
+                  "PRECTOTCORR, T2M, T2M_MAX, T2M_MIN, RH2M (daily API, community AG)", "mm/day, degC, %",
+                  "CSV", "NASA POWER: free and open; citation requested",
+                  "Downloaded with src/ingest/nasa_power.py; verified identical to the main file on overlapping days",
+                  "Recent days may be revised by NASA POWER; same point limitations as the main file")
+        w["code"] = w.geographical_reporting_unit.str.strip().str.lower().map(aliases)
+        w = w[w.code.notna()].rename(columns={"max_temperature_c": "tmax_c", "min_temperature_c": "tmin_c",
+                                              "mean_temperature_c": "tmean_c", "relative_humidity_pct": "rh_mean_pct"})
+        w = w.drop_duplicates(["code", "date"])
+        for col, (lo, hi) in {**ranges, "tmean_c": [10, 40]}.items():
+            bad = w[col].isin(sentinels) | (w[col].notna() & ((w[col] < lo) | (w[col] > hi)))
+            for i in w.index[bad]:
+                run.issue("weather_daily", f"{w.at[i, 'code']}|{w.at[i, 'date']}|{col}", "OUT_OF_RANGE", "SET_NULL", w.at[i, col])
+            w.loc[bad, col] = np.nan
+        conn.execute("DELETE FROM weather_daily WHERE source_id=?", (WEATHER_EXT_SOURCE_ID,))
+        before = conn.total_changes
+        conn.executemany("""INSERT OR IGNORE INTO weather_daily (station_id, obs_date, rainfall_mm, tmax_c, tmin_c, tmean_c,
+                            rh_mean_pct, source_id, pipeline_run_id) VALUES (?,?,?,?,?,?,?,?,?)""",
+                         [(f"POWER-{r.code}", r.date, *[None if pd.isna(v) else float(v)
+                           for v in (r.rainfall_mm, r.tmax_c, r.tmin_c, r.tmean_c, r.rh_mean_pct)],
+                           WEATHER_EXT_SOURCE_ID, run.run_id) for r in w.itertuples()])
+        n = conn.total_changes - before
+        run.finish(len(w), n, f"{len(w) - n} days already in the main file skipped")
+    conn.commit()
+    return {"rows_in": len(w), "rows_loaded": n, "units": w.code.nunique(), "last_day": w.date.max()}
 
 
 # ----------------------------------------------------------------------------- population

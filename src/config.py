@@ -21,7 +21,8 @@ import yaml
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 CONFIG_PATH = PROJECT_ROOT / "config" / "config.yaml"
-PATH_KEYS = ("raw_dir", "dengue_csv", "weather_csv", "population_dir", "data_dir", "reference_dir", "db_path")
+PATH_KEYS = ("raw_dir", "dengue_csv", "weather_csv", "weather_extension_csv", "ndcu_dir", "population_dir", "data_dir",
+             "reference_dir", "db_path")
 
 
 @lru_cache(maxsize=None)

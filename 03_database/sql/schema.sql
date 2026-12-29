@@ -349,3 +349,121 @@ INSERT OR IGNORE INTO schema_version (version, description)
 VALUES (2, 'Real NDCU reports: dengue_reports.source_report_week, report_cumulative');
 INSERT OR IGNORE INTO schema_version (version, description)
 VALUES (3, 'Roadmap: 26 RDHS units, Saturday-Friday calendar, rainy_days, feature sets, software versions');
+
+
+-- -----------------------------------------------------------------------------
+-- Custom forecasts (dashboard "Custom forecast" page / src/forecast/custom.py)
+-- -----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS custom_runs (
+    run_id        TEXT    PRIMARY KEY,
+    created_at    TEXT    NOT NULL DEFAULT (datetime('now')),
+    label         TEXT,
+    model_name    TEXT    NOT NULL CHECK (model_name IN
+                      ('seasonal_naive','persistence','sarimax','random_forest','lightgbm')),
+    feature_set   TEXT,                                   -- NULL for the baselines
+    units_json    TEXT    NOT NULL CHECK (json_valid(units_json)),
+    start_week    TEXT    NOT NULL REFERENCES epi_weeks(week_start),
+    end_week      TEXT    NOT NULL REFERENCES epi_weeks(week_start),
+    spec_json     TEXT    NOT NULL CHECK (json_valid(spec_json)),     -- every option chosen
+    summary_json  TEXT    CHECK (summary_json IS NULL OR json_valid(summary_json)),
+    software_json TEXT    CHECK (software_json IS NULL OR json_valid(software_json)),
+    data_hash     TEXT,
+    CHECK (end_week >= start_week)
+) STRICT;
+
+CREATE TABLE IF NOT EXISTS custom_predictions (
+    run_id        TEXT    NOT NULL REFERENCES custom_runs(run_id) ON DELETE CASCADE,
+    district_code TEXT    NOT NULL REFERENCES districts(district_code),
+    origin_week   TEXT    NOT NULL REFERENCES epi_weeks(week_start),
+    target_week   TEXT    NOT NULL REFERENCES epi_weeks(week_start),
+    horizon       INTEGER NOT NULL CHECK (horizon >= 1),   -- 1 = one week ahead; >1 = recursive future step
+    kind          TEXT    NOT NULL CHECK (kind IN ('backtest','future')),
+    y_pred        REAL    NOT NULL CHECK (y_pred >= 0),
+    y_lower       REAL,
+    y_upper       REAL,
+    y_true        REAL,                                    -- reported cases (backtest weeks only)
+    persistence   REAL,
+    seasonal_naive REAL,
+    extra_json    TEXT,                                    -- normal-weather forecast, weather used, usual range
+    PRIMARY KEY (run_id, district_code, target_week),
+    CHECK (target_week > origin_week)
+) STRICT;
+
+INSERT OR IGNORE INTO schema_version (version, description)
+VALUES (4, 'Custom forecasts: custom_runs, custom_predictions');
+
+-- -----------------------------------------------------------------------------
+-- Optional context data for custom forecasts (roadmap Stage 9). Loaded ONLY from official files
+-- the researcher supplies (templates in 01_raw_sources/demographics and 01_raw_sources/hospital);
+-- empty tables mean "not available" and the dashboard says so. Nothing here is generated.
+-- -----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS case_breakdown (
+    breakdown_id  INTEGER PRIMARY KEY,
+    source_id     TEXT    NOT NULL REFERENCES data_sources(source_id) ON DELETE CASCADE,
+    district_code TEXT    REFERENCES districts(district_code),      -- NULL = national figures
+    year          INTEGER NOT NULL CHECK (year BETWEEN 2000 AND 2100),
+    dimension     TEXT    NOT NULL CHECK (dimension IN ('age_group','sex')),
+    category      TEXT    NOT NULL,                                 -- e.g. '15-24' or 'Female', as in the source
+    cases         INTEGER NOT NULL CHECK (cases >= 0)
+) STRICT;
+CREATE UNIQUE INDEX IF NOT EXISTS ux_case_breakdown
+    ON case_breakdown (source_id, COALESCE(district_code, 'LK'), year, dimension, category);
+
+CREATE TABLE IF NOT EXISTS hospitals (
+    hospital_id   TEXT    PRIMARY KEY,
+    hospital_name TEXT    NOT NULL,
+    hospital_type TEXT,                                             -- e.g. NH, TH, PGH, DGH, BH, DH (as in source)
+    district_code TEXT    NOT NULL REFERENCES districts(district_code),   -- reporting unit (RDHS)
+    source_id     TEXT    NOT NULL REFERENCES data_sources(source_id) ON DELETE CASCADE
+) STRICT;
+
+CREATE TABLE IF NOT EXISTS hospital_admissions (
+    hospital_id   TEXT    NOT NULL REFERENCES hospitals(hospital_id) ON DELETE CASCADE,
+    year          INTEGER NOT NULL CHECK (year BETWEEN 2000 AND 2100),
+    admissions    INTEGER NOT NULL CHECK (admissions >= 0),          -- dengue / DHF admissions in the year
+    deaths        INTEGER CHECK (deaths IS NULL OR deaths >= 0),
+    source_id     TEXT    NOT NULL REFERENCES data_sources(source_id) ON DELETE CASCADE,
+    PRIMARY KEY (hospital_id, year)
+) STRICT;
+
+-- Planning ratios for expected hospital demand. NULL district_code = applies to every unit.
+CREATE TABLE IF NOT EXISTS demand_assumptions (
+    parameter     TEXT    NOT NULL CHECK (parameter IN ('admission_rate','mean_length_of_stay_days',
+                      'hdu_share_of_admissions','fbc_tests_per_admission','ns1_tests_per_case')),
+    district_code TEXT    REFERENCES districts(district_code),
+    value         REAL    NOT NULL CHECK (value >= 0),
+    unit          TEXT,
+    source        TEXT    NOT NULL,                                 -- citation or "planning assumption: <who>"
+    source_id     TEXT    NOT NULL REFERENCES data_sources(source_id) ON DELETE CASCADE,
+    CHECK (parameter NOT IN ('admission_rate','hdu_share_of_admissions') OR value <= 1)
+) STRICT;
+CREATE UNIQUE INDEX IF NOT EXISTS ux_demand_assumptions ON demand_assumptions (parameter, COALESCE(district_code, '*'));
+
+INSERT OR IGNORE INTO schema_version (version, description)
+VALUES (5, 'Optional context: case_breakdown (age/sex), hospitals, hospital_admissions, demand_assumptions');
+
+-- -----------------------------------------------------------------------------
+-- Sentinel hospitals: weekly average midnight total of dengue patients (NDCU Weekly Dengue Update,
+-- Table 3, which lists the sentinel hospitals with the highest totals that week). Hospitals are
+-- linked to RDHS units by location (03_database/reference/sentinel_hospitals.csv).
+-- -----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS hospital_weekly (
+    hospital_id        TEXT    NOT NULL REFERENCES hospitals(hospital_id) ON DELETE CASCADE,
+    week_start         TEXT    NOT NULL REFERENCES epi_weeks(week_start),
+    avg_midnight_total REAL    NOT NULL CHECK (avg_midnight_total >= 0),
+    raw_name           TEXT    NOT NULL,
+    source_id          TEXT    NOT NULL REFERENCES data_sources(source_id) ON DELETE CASCADE,
+    source_report_week TEXT    NOT NULL,
+    PRIMARY KEY (hospital_id, week_start, source_id)
+) STRICT;
+
+DROP VIEW IF EXISTS v_hospital_weekly;
+CREATE VIEW v_hospital_weekly AS              -- newest report per hospital-week (later reports add delayed returns)
+SELECT h.hospital_id, h.hospital_name, h.hospital_type, h.district_code, x.week_start, x.avg_midnight_total, x.source_id
+FROM (SELECT *, ROW_NUMBER() OVER (PARTITION BY hospital_id, week_start ORDER BY source_report_week DESC) AS rk
+      FROM hospital_weekly) x
+JOIN hospitals h ON h.hospital_id = x.hospital_id
+WHERE x.rk = 1;
+
+INSERT OR IGNORE INTO schema_version (version, description)
+VALUES (6, 'NDCU extension (ndcu_role=extend), hospital_weekly (sentinel hospital midnight totals)');

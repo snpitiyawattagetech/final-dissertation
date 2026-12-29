@@ -45,7 +45,7 @@ def shap_values(model, X: pd.DataFrame) -> tuple[pd.DataFrame, np.ndarray]:
     """Return (SHAP values per original feature, base values)."""
     if model.name == "lightgbm":
         contrib = model.model.booster_.predict(model.design(X), pred_contrib=True)
-        cols = model.cols + ["district_code"]
+        cols = model.cols + (["district_code"] if model.unit_id else [])
         return pd.DataFrame(contrib[:, :-1], columns=cols, index=X.index), contrib[:, -1]
     # random forest: explain the RF on the transformed (imputed + one-hot) matrix, fold one-hot back
     pre, rf = model.pipe.named_steps["pre"], model.pipe.named_steps["rf"]
@@ -56,7 +56,8 @@ def shap_values(model, X: pd.DataFrame) -> tuple[pd.DataFrame, np.ndarray]:
     out = pd.DataFrame(index=X.index)
     for c in model.cols:
         out[c] = df[f"num__{c}"]
-    out["district_code"] = df[[n for n in names if n.startswith("district__")]].sum(axis=1)
+    if model.unit_id:
+        out["district_code"] = df[[n for n in names if n.startswith("district__")]].sum(axis=1)
     base = np.full(len(X), float(np.ravel(shap.TreeExplainer(rf).expected_value)[0]))
     return out, base
 
