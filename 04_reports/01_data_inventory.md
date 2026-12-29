@@ -1,6 +1,6 @@
 # Data inventory
 
-_Generated 2026-12-28 14:54 from `03_database/dengue_real.db` by `src/reports/generate.py`._
+_Generated 2026-12-29 09:18 from `03_database/dengue_real.db` by `src/reports/generate.py`._
 
 Every source used by the prototype, as registered in the `data_sources` table (the source register). Original files
 are kept unchanged in `01_raw_sources/`; their SHA-256 hash links each file to its register entry.

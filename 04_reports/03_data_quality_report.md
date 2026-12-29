@@ -1,6 +1,6 @@
 # Data-quality report (dengue)
 
-_Generated 2026-12-28 14:54 from `03_database/dengue_real.db` by `src/reports/generate.py`._
+_Generated 2026-12-29 09:18 from `03_database/dengue_real.db` by `src/reports/generate.py`._
 
 Created before any model is trained (roadmap Stage 3). Study period: **2011-01-01 → 2025-12-13**.
 

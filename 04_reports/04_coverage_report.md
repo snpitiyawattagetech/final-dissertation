@@ -1,6 +1,6 @@
 # Coverage report
 
-_Generated 2026-12-28 14:54 from `03_database/dengue_real.db` by `src/reports/generate.py`._
+_Generated 2026-12-29 09:18 from `03_database/dengue_real.db` by `src/reports/generate.py`._
 
 Expected, observed and missing weeks for each reporting unit over the study period **2011-01-01 → 2025-12-13**
 (781 weeks). Inclusion rule: a unit is modelled if ≥ 90% of its weeks are observed.

@@ -1,6 +1,6 @@
 # Descriptive analysis
 
-_Generated 2026-12-28 14:54 from `03_database/dengue_real.db` by `src/reports/generate.py`._
+_Generated 2026-12-29 09:18 from `03_database/dengue_real.db` by `src/reports/generate.py`._
 
 Study period **2011-01-01 → 2025-12-13**; 26 reporting units; 739,615 reported cases in total.
 
