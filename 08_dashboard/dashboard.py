@@ -45,6 +45,17 @@ dataset = st.sidebar.radio("Dataset", ["real", "mock"], key="dataset", horizonta
 page = st.sidebar.radio("Page", ["Forecasts", "Custom forecast", "Upload reports"], key="page")
 CFG = load_config(dataset)
 DB = Path(st.session_state["_test_db"]) if "_test_db" in st.session_state else CFG["data"]["db_path"]   # tests use a copy
+
+
+@st.cache_resource
+def _restore(db: str) -> str | None:
+    """Hosted deployments: unpack 03_database/deploy/<db>.gz when the database is missing or untrained."""
+    from src.db.deploy import restore_if_needed
+    return restore_if_needed(Path(db))
+
+
+if "_test_db" not in st.session_state and (msg := _restore(str(DB))):
+    st.toast(msg)
 WEEK_RULE = "Saturday–Friday" if CFG["data"]["calendar"] == "sat_fri" else "ISO, Monday–Sunday"
 
 

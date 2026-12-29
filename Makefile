@@ -26,6 +26,9 @@ explain:          ## permutation importance + SHAP + stability (~3 min)
 all:              ## full MOCK rebuild (synthetic test data)
 	$(PY) -m src.cli --source mock all
 
+deploy-db:        ## write compressed database snapshots for hosting (03_database/deploy/)
+	.venv/bin/python -m src.db.deploy
+
 app:              ## launch the dashboard
 	.venv/bin/streamlit run 08_dashboard/dashboard.py
 
